@@ -1,0 +1,148 @@
+erDiagram
+    %% notation: hoffer
+
+    CUSTOMER["CUSTOMER"] {
+        id CustomerID PK
+        composite FullName "(FirstName, LastName)"
+        simple Email
+        multivalued PhoneNumber "{PhoneNumber}"
+    }
+
+    DRIVER_LICENSE["DRIVER_LICENSE"] {
+        id DriverLicenseID PK
+        simple LicenseNumber
+        simple IssueDate
+        simple ExpiryDate
+    }
+
+    EMPLOYEE["EMPLOYEE"] {
+        id EmployeeID PK
+        composite FullName "(FirstName, LastName)"
+        simple WorkEmail
+        multivalued AssignedRole "{AssignedRole}"
+    }
+
+    VEHICLE_CATEGORY["VEHICLE_CATEGORY"] {
+        id VehicleCategoryID PK
+        simple CategoryName
+    }
+
+    VEHICLE["VEHICLE"] {
+        id VehicleID PK
+        simple RegistrationPlate
+        simple Make
+        simple Model
+        simple ModelYear
+        simple CurrentOdometerKm
+        simple OperationalStatus
+    }
+
+    PRICING_PLAN["PRICING_PLAN"] {
+        id PricingPlanID PK
+        simple DailyRate
+        simple RateStartDate
+        simple RateEndDate
+    }
+
+    RESERVATION["RESERVATION"] {
+        id ReservationID PK
+        simple CreatedAt
+        simple PlannedPickupAt
+        simple PlannedReturnAt
+        simple ReservationStatus
+        simple QuotedDailyRate
+        simple EstimatedTotal
+    }
+
+    RENTAL["RENTAL"] {
+        id RentalID PK
+        simple ActualPickupAt
+        simple ActualReturnAt
+        derived DistanceDrivenKm "[DistanceDrivenKm]"
+    }
+
+    RENTAL_INSPECTION["RENTAL_INSPECTION (weak)"] {
+        partial_id InspectionType "partial identifier"
+        simple OdometerKm
+        simple FuelLevelPercent
+        simple ConditionNotes
+    }
+
+    ADDITIONAL_SERVICE["ADDITIONAL_SERVICE"] {
+        id AdditionalServiceID PK
+        simple ServiceName
+        simple CurrentUnitFee
+    }
+
+    RESERVATION_SERVICE["RESERVATION_SERVICE (associative)"] {
+        id ReservationServiceID PK
+        simple Quantity
+        simple QuotedUnitFee
+    }
+
+    DAMAGE_REPORT["DAMAGE_REPORT"] {
+        id DamageReportID PK
+        simple ReportedAt
+        simple Description
+    }
+
+    VEHICLE_MAINTENANCE["VEHICLE_MAINTENANCE"] {
+        id VehicleMaintenanceID PK
+        simple Reason
+        simple PlannedStartAt
+        simple PlannedEndAt
+        simple ActualEndAt
+        simple ServiceCost
+    }
+
+    INVOICE["INVOICE"] {
+        id InvoiceNumber PK
+        simple IssuedAt
+        derived FinalTotal "[FinalTotal]"
+    }
+
+    INVOICE_LINE["INVOICE_LINE (weak)"] {
+        partial_id LineNo "partial identifier"
+        simple ChargeType
+        simple Description
+        simple BillingQuantity
+        simple BillingUnit
+        simple UnitPrice
+        derived LineAmount "[LineAmount]"
+    }
+
+    PAYMENT["PAYMENT"] {
+        id PaymentID PK
+        simple PaidAt
+        simple PaidAmount
+    }
+
+    CASH_PAYMENT["CASH_PAYMENT"] {
+        simple CashReceived
+    }
+
+    CARD_PAYMENT["CARD_PAYMENT"] {
+        simple SimulatedAuthorizationCode
+    }
+
+    CUSTOMER ||--o| DRIVER_LICENSE : "Has"
+    CUSTOMER ||--o{ RESERVATION : "Makes"
+    VEHICLE_CATEGORY ||--o{ VEHICLE : "Groups"
+    VEHICLE_CATEGORY ||--o{ PRICING_PLAN : "Has Pricing Plans"
+    VEHICLE ||--o{ RESERVATION : "Has Reservations"
+    PRICING_PLAN ||--o{ RESERVATION : "Prices"
+    RESERVATION ||--o| RENTAL : "Leads to a Rental"
+    EMPLOYEE ||--o{ RENTAL : "Handles Pickup"
+    EMPLOYEE |o--o{ RENTAL : "Handles Return"
+    EMPLOYEE |o--o{ EMPLOYEE : "Supervises (Supervisor / Subordinate)"
+    RENTAL ||--|{ RENTAL_INSPECTION : "Contains (identifying)"
+    RESERVATION ||--o{ RESERVATION_SERVICE : "Includes"
+    ADDITIONAL_SERVICE ||--o{ RESERVATION_SERVICE : "Appears in Service Selections"
+    RENTAL ||--o{ DAMAGE_REPORT : "Has Damage Reports"
+    VEHICLE ||--o{ VEHICLE_MAINTENANCE : "Has Maintenance Records"
+    VEHICLE_MAINTENANCE |o--o{ DAMAGE_REPORT : "Handles Damage"
+    RENTAL ||--o| INVOICE : "Has an Invoice"
+    INVOICE ||--|{ INVOICE_LINE : "Contains (identifying)"
+    RESERVATION ||--o| PAYMENT : "Has a Payment"
+    PAYMENT ||--o| CASH_PAYMENT : "ISA: d, total"
+    PAYMENT ||--o| CARD_PAYMENT : "ISA: d, total"

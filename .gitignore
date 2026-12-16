@@ -1,0 +1,34 @@
+# Visual Studio / .NET
+.vs/
+[Bb]in/
+[Oo]bj/
+TestResults/
+packages/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Local configuration / secrets
+.env
+.env.*
+!.env.example
+Web.config.local
+appsettings.Local.json
+*.publishsettings
+*.pubxml.user
+*.pfx
+
+# Database backups and local data files
+*.bak
+*.mdf
+*.ldf
+*.ndf
+
+# Generated reports and logs
+*.log
+*.tmp
+
+# OS files
+.DS_Store
+Thumbs.db
