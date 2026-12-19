@@ -1,6 +1,6 @@
 # Conceptual ER Diagram
 
-GitHub-compatible relationship overview of the 18-entity EER model. The [original course-specific Mermaid source](eer-diagram.mmd) retains detailed attributes, derived and multivalued attributes, weak entity identifiers, and EER specialization notation.
+GitHub-compatible relationship overview of the 18-entity EER model. The [conceptual Mermaid source](eer-diagram.mmd) retains detailed attributes, derived and multivalued attributes, weak entity identifiers, and EER specialization notation.
 
 The payment specialization is total and disjoint: each payment is either a cash payment or a card payment, not both. RENTAL_INSPECTION and INVOICE_LINE are weak entities; RESERVATION_SERVICE is associative.
 

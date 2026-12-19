@@ -1,0 +1,144 @@
+erDiagram
+    %% Relational schema. PK, FK and individual UNIQUE columns are displayed.
+    %% CustomerPhone and EmployeeRole implement multivalued conceptual attributes.
+    %% AuditLog and EmployeeAccount support auditing and application access.
+    %% Each payment subtype is individually optional in the schema. P5 requires exactly one subtype.
+
+    Customer {
+        int CustomerID PK
+    }
+
+    CustomerPhone {
+        int CustomerID PK, FK
+        nvarchar PhoneNumber PK
+    }
+
+    DriverLicense {
+        int DriverLicenseID PK
+        int CustomerID FK, UK
+        nvarchar LicenseNumber UK
+    }
+
+    Employee {
+        int EmployeeID PK
+        nvarchar WorkEmail UK
+        int SupervisorID FK
+    }
+
+    EmployeeRole {
+        int EmployeeID PK, FK
+        nvarchar RoleCode PK
+    }
+
+    VehicleCategory {
+        int VehicleCategoryID PK
+        nvarchar CategoryName UK
+    }
+
+    Vehicle {
+        int VehicleID PK
+        int VehicleCategoryID FK
+        nvarchar RegistrationPlate UK
+    }
+
+    PricingPlan {
+        int PricingPlanID PK
+        int VehicleCategoryID FK
+    }
+
+    Reservation {
+        int ReservationID PK
+        int CustomerID FK
+        int VehicleID FK
+        int PricingPlanID FK
+    }
+
+    AdditionalService {
+        int AdditionalServiceID PK
+        nvarchar ServiceName UK
+    }
+
+    ReservationService {
+        int ReservationServiceID PK
+        int ReservationID FK "Unique with AdditionalServiceID"
+        int AdditionalServiceID FK "Unique with ReservationID"
+    }
+
+    Rental {
+        int RentalID PK
+        int ReservationID FK, UK
+        int PickupEmployeeID FK
+        int ReturnEmployeeID FK
+    }
+
+    RentalInspection {
+        int RentalID PK, FK
+        nvarchar InspectionType PK
+    }
+
+    VehicleMaintenance {
+        int VehicleMaintenanceID PK
+        int VehicleID FK
+    }
+
+    DamageReport {
+        int DamageReportID PK
+        int RentalID FK
+        int VehicleMaintenanceID FK
+    }
+
+    Invoice {
+        int InvoiceNumber PK
+        int RentalID FK, UK
+    }
+
+    InvoiceLine {
+        int InvoiceNumber PK, FK
+        int LineNo PK
+    }
+
+    Payment {
+        int PaymentID PK
+        int ReservationID FK, UK
+    }
+
+    CashPayment {
+        int PaymentID PK, FK
+    }
+
+    CardPayment {
+        int PaymentID PK, FK
+    }
+
+    AuditLog {
+        bigint AuditLogID PK
+    }
+
+    EmployeeAccount {
+        int EmployeeID PK, FK
+    }
+
+    Customer ||--o{ CustomerPhone : "Stores phone numbers"
+    Customer ||..o| DriverLicense : "Has license"
+    Employee |o..o{ Employee : "Supervises employee"
+    Employee ||--o{ EmployeeRole : "Has role assignments"
+    VehicleCategory ||..o{ Vehicle : "Groups vehicles"
+    VehicleCategory ||..o{ PricingPlan : "Has price periods"
+    Customer ||..o{ Reservation : "Makes reservations"
+    Vehicle ||..o{ Reservation : "Has reservations"
+    PricingPlan ||..o{ Reservation : "Prices reservations"
+    Reservation ||..o{ ReservationService : "Includes services"
+    AdditionalService ||..o{ ReservationService : "Appears in service selections"
+    Reservation ||..o| Rental : "Leads to rental"
+    Employee ||..o{ Rental : "Handles pickup"
+    Employee |o..o{ Rental : "Handles return"
+    Rental ||--o{ RentalInspection : "Owns inspections"
+    Vehicle ||..o{ VehicleMaintenance : "Has maintenance records"
+    Rental ||..o{ DamageReport : "Has damage reports"
+    VehicleMaintenance |o..o{ DamageReport : "Handles damage"
+    Rental ||..o| Invoice : "Has invoice"
+    Invoice ||--o{ InvoiceLine : "Owns invoice lines"
+    Reservation ||..o| Payment : "Has payment"
+    Payment ||--o| CashPayment : "Has cash details"
+    Payment ||--o| CardPayment : "Has card details"
+    Employee ||--o| EmployeeAccount : "Has employee account"

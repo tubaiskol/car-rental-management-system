@@ -32,3 +32,13 @@ appsettings.Local.json
 # OS files
 .DS_Store
 Thumbs.db
+
+# Local SQL test output and demo accounts
+run_all_output*.txt
+PS*_demo_accounts_private.txt
+EmployeeAccount_insert.sql
+
+# Course submission artifacts
+PS*_report*.pdf
+PS*_report*.docx
+manifest_PS*.yaml

@@ -1,6 +1,6 @@
 # Business Rules
 
-These rules describe the conceptual model and the requirements to be enforced in the later database implementation. They do not imply that SQL enforcement has already been implemented.
+These rules describe the rental domain and inform the schema, constraints, and database workflows.
 
 | ID | Business rule |
 | --- | --- |

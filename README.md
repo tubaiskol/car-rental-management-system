@@ -1,60 +1,41 @@
 # Car Rental Management System
 
-An individual academic project focused on relational database design and database-driven web application development.
-
-The system models the full vehicle rental lifecycle, from reservations and pickup/return inspections to maintenance, billing and payments.
-
-## Project status
-
-| Area | Status |
-| --- | --- |
-| Conceptual design — EER model and business rules | Completed |
-| Logical schema, normalization and SQL Server implementation | In development |
-| Role-based ASP.NET Web Forms application | Planned |
-
-The implementation and setup instructions will be added as the SQL and application work is completed. This repository currently contains the design documentation, not a runnable application.
-
-## Technology stack
-
-- **Design:** EER modelling, Mermaid
-- **Planned database:** Microsoft SQL Server, T-SQL
-- **Planned application:** C#, ASP.NET Web Forms, .NET Framework, HTML/CSS
-
-## System scope
-
-- Customer profiles and driver's licenses
-- Vehicle categories, fleet management and pricing plans
-- Reservations, rentals, pickup and return inspections
-- Optional services, damage reports and maintenance records
-- Invoices and payments
-- Employee responsibilities and supervision
-
-## Database design
-
-The conceptual model contains **18 entities** and **25 documented business rules**.
-
-- [EER diagram — GitHub-compatible preview](docs/eer-diagram.md)
-- [Original EER model — Mermaid source](docs/eer-diagram.mmd)
-- [Business rules](docs/business-rules.md)
+A SQL Server database for managing vehicle rentals, fleet maintenance, billing, and payments. It covers the rental lifecycle from availability and reservations through pickup, return inspections, invoicing, and settlement.
 
 ## Repository structure
 
-```text
-docs/           EER modelling, business rules and database design documentation
-sql/            SQL Server schema, programmability, security and test scripts
-src/            ASP.NET Web Forms application
-screenshots/    Application previews
-results/        Database test and query verification outputs
+| Path | Contents |
+| --- | --- |
+| [`db/`](db/) | SQL Server schema, fictional seed data, functions, views, stored procedures, triggers, indexes, security roles, and tests |
+| [`db/docs/`](db/docs/) | Conceptual EER model, relational schema, and business rules |
+| [`web/`](web/) | Planned ASP.NET Web Forms application |
+
+## Database features
+
+- Vehicle availability with a preparation interval between bookings, category pricing, and maintenance windows
+- Transactional reservation, pickup, return, invoice, and payment workflows
+- Rental inspections, odometer tracking, damage reports, and maintenance history
+- Reporting views for rental history, revenue, maintenance expenses, and the employee hierarchy
+- Four database roles with permission tests and an audit trigger for customer changes
+
+## Run locally
+
+Install SQL Server 2019 or newer and the `sqlcmd` utility. From the repository root, run the following commands in PowerShell against a local SQL Server instance using Windows authentication.
+
+```powershell
+cd db
+sqlcmd -S localhost -E -C -b -f 65001 -W -s "|" -i 00_run_all.sql
 ```
 
-## Development roadmap
+The script recreates the database named `CarRentalDemo` on that instance. Use a disposable development database. To use another name, edit `DbName` in [`00_run_all.sql`](db/00_run_all.sql) before running it.
 
-1. Map the EER model to a relational schema and document normalization.
-2. Implement the SQL Server database, data, views, functions, stored procedures, triggers, indexes and security controls.
-3. Verify database constraints, transactional workflows and query performance.
-4. Develop the role-based Web Forms application, including CRUD, reporting, search and audit functionality.
-5. Document setup instructions and add application screenshots.
+The run creates the schema, loads sample data, installs the database objects, runs the tests, and prints a summary. A successful run ends with `Car Rental database run finished`. Messages labeled `EXPECTED ERROR` come from tests that deliberately exercise rejected operations.
 
-## Author
+The seed includes fictional employees and role assignments. Application sign-in accounts are provisioned locally when the web application is configured.
 
-Tuba İşkol — Individual academic project, Marmara University.
+## Design
+
+- [Conceptual ER diagram preview](db/docs/eer-diagram.md)
+- [Conceptual EER source](db/docs/eer-diagram.mmd)
+- [Relational schema](db/docs/relational-schema.mmd)
+- [Business rules](db/docs/business-rules.md)
