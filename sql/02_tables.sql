@@ -2,6 +2,16 @@
    CREATE TABLE statements with ALL constraints named (PK_, FK_, UQ_, CK_, DF_). Create parent tables first; add circular FKs with ALTER TABLE at the end of this file.
    The current database is already $(DbName) (set by 01_create_database.sql). Do not add USE statements. */
 
+-- Keep SET options consistent across SSMS and sqlcmd.
+SET ANSI_NULLS ON;
+SET ANSI_PADDING ON;
+SET ANSI_WARNINGS ON;
+SET ARITHABORT ON;
+SET CONCAT_NULL_YIELDS_NULL ON;
+SET QUOTED_IDENTIFIER ON;
+SET NUMERIC_ROUNDABORT OFF;
+GO
+
 CREATE TABLE dbo.Customer
 (
     CustomerID INT IDENTITY(1,1) NOT NULL,
