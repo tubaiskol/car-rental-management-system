@@ -35,7 +35,12 @@ A SQL Server database and role-based ASP.NET Web Forms application (**CarDone**)
 ### Sign In
 Full-bleed fleet backdrop with translucent employee sign-in card and password visibility toggle.
 
-![CarDone Sign In](docs/images/login.jpg)
+![CarDone Sign In](docs/images/login.png)
+
+### Role-Based Access Control (HTTP 403)
+Server-side role guard blocking direct URL navigation to restricted modules (e.g., Billing Staff attempting to open Fleet Vehicles).
+
+![Access Denied HTTP 403](docs/images/access-denied.png)
 
 ---
 
@@ -49,7 +54,7 @@ Monthly revenue, maintenance expenses, searchable employee hierarchy tree with r
 #### Vehicle Categories
 Representative fleet photography per category with create, edit, and safeguarded delete actions.
 
-![Vehicle Categories](docs/images/vehicle-categories.jpg)
+![Vehicle Categories](docs/images/vehicle-categories.png)
 
 ---
 
@@ -58,14 +63,14 @@ Representative fleet photography per category with create, edit, and safeguarded
 #### Rental Desk Dashboard & Analytics
 Actionable KPI strip (pending pickups, overdue pickups, open rentals, valid licenses) paired with pipeline, category demand, monthly booking activity, and customer license readiness charts.
 
-![Rental Agent Dashboard](docs/images/rental-dashboard.jpg)
+![Rental Agent Dashboard](docs/images/rental-dashboard.png)
 
 ![Rental Desk Analytics Charts](docs/images/rental-analytics.png)
 
 #### Vehicle Search
 Pre-loaded availability window with quick date-range presets, custom English date/time pickers, category/rate filters, real vehicle photography, and live daily & trip estimates.
 
-![Vehicle Search](docs/images/vehicle-search.jpg)
+![Vehicle Search](docs/images/vehicle-search.png)
 
 #### Vehicle Pickup & Atomic Batch Cancellation
 5-step rental workflow bar, Overdue/Today/Upcoming tabs, server-wide search, driver's license validity badges, and checkbox selection for atomic batch cancellation.
@@ -79,7 +84,7 @@ Pre-loaded availability window with quick date-range presets, custom English dat
 #### Fleet Vehicles
 Server-searchable vehicle register with real model photos, operational status badges, category dropdown, and inline retirement workflow.
 
-![Fleet Vehicles](docs/images/fleet-vehicles.jpg)
+![Fleet Vehicles](docs/images/fleet-vehicles.png)
 
 #### Vehicle Maintenance
 Schedule, filter, update, complete, and delete fleet service visits backed by maintenance views and transactional procedures.
