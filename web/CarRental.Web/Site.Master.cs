@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Text.RegularExpressions;
+using System.Web.Hosting;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 
@@ -15,6 +17,18 @@ namespace CarRental.Web
         protected string AvatarUrl { get; private set; }
         protected string EmployeeDisplayName { get; private set; }
         protected string BreadcrumbLabel => Page is _Default ? "Dashboard" : Page.Title;
+
+        protected string VersionedUrl(string virtualPath)
+        {
+            string url = ResolveUrl(virtualPath);
+            string physical = HostingEnvironment.MapPath(virtualPath);
+            if (!string.IsNullOrEmpty(physical) && File.Exists(physical))
+            {
+                return url + "?v=" + File.GetLastWriteTimeUtc(physical).Ticks.ToString(CultureInfo.InvariantCulture);
+            }
+
+            return url;
+        }
 
         protected override void OnPreRender(EventArgs e)
         {
@@ -58,6 +72,12 @@ namespace CarRental.Web
         protected string CurrentWorkflowStep(int step)
         {
             return _workflowStep == step ? "step" : "false";
+        }
+
+        protected string WorkflowStepState(int step)
+        {
+            if (_workflowStep == step) return "current";
+            return step < _workflowStep ? "done" : "upcoming";
         }
 
         protected void WorkspaceSignOut_LoggingOut(object sender, LoginCancelEventArgs e)

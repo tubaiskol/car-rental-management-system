@@ -1,11 +1,14 @@
-<%@ Page Title="Pricing plans" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="PricingPlans.aspx.cs" Inherits="CarRental.Web.PricingPlans" %>
+<%@ Page Title="Pricing Plans" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="PricingPlans.aspx.cs" Inherits="CarRental.Web.PricingPlans" %>
 
 <asp:Content ID="BodyContent" ContentPlaceHolderID="MainContent" runat="server">
     <main>
         <asp:PlaceHolder ID="AccessDenied" runat="server" Visible="false">
-            <h1>Access denied</h1>
-            <p>Pricing plan management is available to branch administrators.</p>
-            <asp:HyperLink runat="server" NavigateUrl="~/">Back to dashboard</asp:HyperLink>
+            <section class="workspace-card access-denied-card" role="alert">
+                <div class="access-denied-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+                <h1>Access Denied</h1>
+                <p>Pricing plan management is available to branch administrators.</p>
+                <asp:HyperLink runat="server" NavigateUrl="~/" CssClass="btn btn-primary">Back to dashboard</asp:HyperLink>
+            </section>
         </asp:PlaceHolder>
 
         <asp:PlaceHolder ID="PricingContent" runat="server" Visible="false">
@@ -30,22 +33,30 @@
                                 <Columns>
                                     <asp:BoundField DataField="CategoryName" HeaderText="Category" />
                                     <asp:BoundField DataField="DailyRate" HeaderText="Daily rate" DataFormatString="{0:N2}" />
-                                    <asp:BoundField DataField="RateStartDate" HeaderText="Start date" DataFormatString="{0:yyyy-MM-dd}" />
+                                    <asp:TemplateField HeaderText="Start date">
+                                        <ItemTemplate><%#: FormatDate(Eval("RateStartDate")) %></ItemTemplate>
+                                    </asp:TemplateField>
                                     <asp:TemplateField HeaderText="End date (exclusive)">
                                         <ItemTemplate>
                                             <asp:PlaceHolder runat="server" Visible='<%# Eval("RateEndDate") == DBNull.Value %>'>
                                                 <span class="admin-pill admin-open-ended">Open-ended</span>
                                             </asp:PlaceHolder>
-                                            <asp:Literal runat="server" Mode="Encode" Text='<%# Eval("RateEndDate", "{0:yyyy-MM-dd}") %>' />
+                                            <asp:Literal runat="server" Mode="Encode" Text='<%# FormatDate(Eval("RateEndDate")) %>' />
                                         </ItemTemplate>
                                     </asp:TemplateField>
                                     <asp:TemplateField HeaderText="Actions" HeaderStyle-CssClass="admin-action-heading">
                                         <ItemTemplate>
                                             <div class="admin-row-actions">
-                                                <asp:HyperLink runat="server" CssClass="btn btn-sm btn-outline-secondary"
-                                                    NavigateUrl='<%# Eval("PricingPlanID", "~/PricingPlans?id={0}#pricing-editor") %>' Text="Edit" />
-                                                <asp:HyperLink runat="server" CssClass="btn btn-sm btn-outline-danger"
-                                                    NavigateUrl='<%# Eval("PricingPlanID", "~/PricingPlans?id={0}&mode=delete#pricing-editor") %>' Text="Delete" />
+                                                <asp:HyperLink runat="server" CssClass="btn btn-sm btn-outline-secondary admin-icon-btn"
+                                                    NavigateUrl='<%# Eval("PricingPlanID", "~/PricingPlans?id={0}#pricing-editor") %>'
+                                                    ToolTip="Edit pricing plan" aria-label='<%# "Edit pricing plan #" + Eval("PricingPlanID") %>'>
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+                                                </asp:HyperLink>
+                                                <asp:HyperLink runat="server" CssClass="btn btn-sm btn-outline-danger admin-icon-btn"
+                                                    NavigateUrl='<%# Eval("PricingPlanID", "~/PricingPlans?id={0}&mode=delete#pricing-editor") %>'
+                                                    ToolTip="Delete pricing plan" aria-label='<%# "Delete pricing plan #" + Eval("PricingPlanID") %>'>
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                                                </asp:HyperLink>
                                             </div>
                                         </ItemTemplate>
                                     </asp:TemplateField>
@@ -104,7 +115,7 @@
 
                         <asp:PlaceHolder ID="DeletePanel" runat="server" Visible="false">
                             <h2>Delete pricing plan?</h2>
-                            <p class="admin-confirm-copy">Delete <strong><asp:Literal ID="PlanToDelete" runat="server" Mode="Encode" /></strong>?</p>
+                            <p class="admin-confirm-copy">Are you sure you want to delete <strong><asp:Literal ID="PlanToDelete" runat="server" Mode="Encode" /></strong>? This action cannot be undone.</p>
                             <div class="admin-form-actions">
                                 <asp:Button ID="ConfirmDeleteButton" runat="server" Text="Confirm deletion" CssClass="btn btn-danger" OnClick="ConfirmDeleteButton_Click" />
                                 <asp:HyperLink ID="CancelDeleteLink" runat="server" CssClass="btn btn-outline-secondary">Cancel</asp:HyperLink>

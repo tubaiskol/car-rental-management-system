@@ -15,19 +15,23 @@ namespace CarRental.Web
 
         protected global::System.Web.UI.WebControls.PlaceHolder CustomersContent;
 
+        protected global::System.Web.UI.WebControls.HyperLink AddCustomerLink;
+
         protected global::System.Web.UI.WebControls.Label StatusMessage;
 
         protected global::System.Web.UI.WebControls.Label ErrorMessage;
 
         protected global::System.Web.UI.WebControls.PlaceHolder ListPanel;
 
-        protected global::System.Web.UI.WebControls.Literal ListSummary;
+        protected global::System.Web.UI.WebControls.TextBox SearchInput;
+
+        protected global::System.Web.UI.WebControls.Button SearchButton;
+
+        protected global::System.Web.UI.WebControls.HyperLink ClearSearchLink;
 
         protected global::System.Web.UI.WebControls.GridView CustomerGrid;
 
-        protected global::System.Web.UI.WebControls.HyperLink PreviousPageLink;
-
-        protected global::System.Web.UI.WebControls.HyperLink NextPageLink;
+        protected global::CarRental.Web.RentalPagerBar CustomerPager;
 
         protected global::System.Web.UI.WebControls.Panel EditorPanel;
 
@@ -49,7 +53,15 @@ namespace CarRental.Web
 
         protected global::System.Web.UI.WebControls.Button SaveButton;
 
+        protected global::System.Web.UI.WebControls.HyperLink CancelEditLink;
+
+        protected global::System.Web.UI.WebControls.PlaceHolder DeleteSection;
+
         protected global::System.Web.UI.WebControls.HyperLink DeleteLink;
+
+        protected global::System.Web.UI.WebControls.Literal ModalDeleteCustomerName;
+
+        protected global::System.Web.UI.WebControls.Button ModalConfirmDeleteButton;
 
         protected global::System.Web.UI.WebControls.PlaceHolder DeletePanel;
 
@@ -58,7 +70,5 @@ namespace CarRental.Web
         protected global::System.Web.UI.WebControls.Button ConfirmDeleteButton;
 
         protected global::System.Web.UI.WebControls.HyperLink CancelDeleteLink;
-
-        protected global::CarRental.Web.RentalPageNumbers CustomerPages;
     }
 }

@@ -90,7 +90,7 @@ namespace CarRental.Web
                     RentalHeading.Text = "Rental #" + rentalId.ToString(CultureInfo.CurrentCulture);
                     ReservationNumber.Text = rental.Field<int>("ReservationID").ToString(CultureInfo.CurrentCulture);
                     RegistrationPlate.Text = rental.Field<string>("RegistrationPlate");
-                    ReturnedAt.Text = rental.Field<DateTime>("ActualReturnAt").ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+                    ReturnedAt.Text = rental.Field<DateTime>("ActualReturnAt").ToString("dd MMM yyyy, HH:mm", CultureInfo.InvariantCulture);
                 }
 
                 FormPanel.Visible = true;
@@ -198,7 +198,7 @@ namespace CarRental.Web
                 var culture = CultureInfo.CurrentCulture;
                 SelectedVehicle.Text = row.Field<string>("VehicleName");
                 InvoiceCustomer.Text = row.Field<string>("CustomerName");
-                ActualPickup.Text = row.Field<DateTime>("ActualPickupAt").ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+                ActualPickup.Text = row.Field<DateTime>("ActualPickupAt").ToString("dd MMM yyyy, HH:mm", CultureInfo.InvariantCulture);
                 DistanceDriven.Text = row.Field<int?>("DistanceDrivenKm")?.ToString("N0", culture) ?? "\u2014";
                 var fuelDifference = row.Field<decimal?>("FuelDifference");
                 FuelDifference.Text = fuelDifference?.ToString("+0.00;-0.00;0.00", culture) ?? "\u2014";
@@ -223,6 +223,11 @@ namespace CarRental.Web
         protected bool IsQueueSelection(int id)
         {
             return _rentalId == id;
+        }
+
+        protected static string FormatDateTime(object value)
+        {
+            return value is DateTime dt ? dt.ToString("dd MMM yyyy, HH:mm", CultureInfo.InvariantCulture) : string.Empty;
         }
 
         protected string QueueSelectionUrl(int id)

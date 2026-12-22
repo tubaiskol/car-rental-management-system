@@ -15,19 +15,25 @@ namespace CarRental.Web
 
         protected global::System.Web.UI.WebControls.PlaceHolder FleetContent;
 
+        protected global::System.Web.UI.WebControls.HyperLink RegisterVehicleLink;
+
         protected global::System.Web.UI.WebControls.Label StatusMessage;
 
         protected global::System.Web.UI.WebControls.Label ErrorMessage;
 
         protected global::System.Web.UI.WebControls.PlaceHolder ListPanel;
 
-        protected global::System.Web.UI.WebControls.Literal ListSummary;
+        protected global::System.Web.UI.WebControls.TextBox SearchInput;
+
+        protected global::System.Web.UI.WebControls.Button SearchButton;
+
+        protected global::System.Web.UI.WebControls.HyperLink ClearSearchLink;
 
         protected global::System.Web.UI.WebControls.GridView FleetGrid;
 
-        protected global::System.Web.UI.WebControls.HyperLink PreviousPageLink;
+        protected global::CarRental.Web.RentalPagerBar FleetTopBar;
 
-        protected global::System.Web.UI.WebControls.HyperLink NextPageLink;
+        protected global::CarRental.Web.RentalPagerBar FleetPager;
 
         protected global::System.Web.UI.WebControls.Panel EditorPanel;
 
@@ -41,11 +47,7 @@ namespace CarRental.Web
 
         protected global::System.Web.UI.WebControls.TextBox YearInput;
 
-        protected global::System.Web.UI.WebControls.TextBox CategoryInput;
-
-        protected global::System.Web.UI.WebControls.Repeater CategoryOptions;
-
-        protected global::System.Web.UI.WebControls.Literal CategoryHint;
+        protected global::System.Web.UI.WebControls.DropDownList CategoryInput;
 
         protected global::System.Web.UI.WebControls.TextBox OdometerInput;
 
@@ -53,7 +55,11 @@ namespace CarRental.Web
 
         protected global::System.Web.UI.WebControls.DropDownList StatusInput;
 
+        protected global::System.Web.UI.WebControls.PlaceHolder EditActions;
+
         protected global::System.Web.UI.WebControls.Button SaveButton;
+
+        protected global::System.Web.UI.WebControls.HyperLink CancelEditLink;
 
         protected global::System.Web.UI.WebControls.HyperLink RetireLink;
 
@@ -64,9 +70,5 @@ namespace CarRental.Web
         protected global::System.Web.UI.WebControls.Button ConfirmRetireButton;
 
         protected global::System.Web.UI.WebControls.HyperLink CancelRetireLink;
-
-        protected global::CarRental.Web.RentalPageNumbers FleetPages;
-
-        protected global::System.Web.UI.WebControls.PlaceHolder EditActions;
     }
 }

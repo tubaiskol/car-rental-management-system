@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
@@ -17,6 +18,7 @@ namespace CarRental.Web
             { "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd'T'HH:mm:ss" };
 
         private bool CanSearch => Request.IsAuthenticated && User.IsInRole("RENTAL_AGENT");
+        private Dictionary<int, int> _vehicleYears = new Dictionary<int, int>();
 
         private int CurrentPage
         {
@@ -75,12 +77,70 @@ namespace CarRental.Web
                     System.Diagnostics.Trace.TraceError("Could not load vehicle categories. {0}", exception);
                     ShowError("Vehicle categories could not be loaded. You can search across all categories or refresh to try again.");
                 }
+
+                ApplyPresetRange("tomorrow3");
+                RunSearch(1);
             }
         }
 
         protected void SearchButton_Click(object sender, EventArgs e)
         {
             RunSearch(1);
+        }
+
+        protected void PresetRange_Command(object sender, CommandEventArgs e)
+        {
+            if (!CanSearch)
+            {
+                return;
+            }
+
+            ApplyPresetRange(Convert.ToString(e.CommandArgument, CultureInfo.InvariantCulture));
+            RunSearch(1);
+        }
+
+        private void ApplyPresetRange(string preset)
+        {
+            var range = ComputePresetRange(preset);
+            PickupInput.Text = range.Pickup.ToString(DateTimeFormats[0], CultureInfo.InvariantCulture);
+            ReturnInput.Text = range.Return.ToString(DateTimeFormats[0], CultureInfo.InvariantCulture);
+        }
+
+        private static (DateTime Pickup, DateTime Return) ComputePresetRange(string preset)
+        {
+            var today = DateTime.Today;
+            switch (preset)
+            {
+                case "weekend":
+                    int daysUntilFriday = ((int)DayOfWeek.Friday - (int)today.DayOfWeek + 7) % 7;
+                    if (daysUntilFriday == 0 && DateTime.Now.Hour >= 15)
+                    {
+                        daysUntilFriday = 7;
+                    }
+
+                    var fridayPickup = today.AddDays(daysUntilFriday).AddHours(16);
+                    return (fridayPickup, fridayPickup.Date.AddDays(3).AddHours(9));
+                case "next7":
+                    var weekStart = today.AddDays(1).AddHours(9);
+                    return (weekStart, weekStart.AddDays(7));
+                default:
+                    var tomorrowStart = today.AddDays(1).AddHours(9);
+                    return (tomorrowStart, tomorrowStart.AddDays(3));
+            }
+        }
+
+        private void UpdatePresetHighlights(DateTime pickupAt, DateTime returnAt)
+        {
+            SetPresetChipState(PresetTomorrowButton, "tomorrow3", pickupAt, returnAt);
+            SetPresetChipState(PresetWeekendButton, "weekend", pickupAt, returnAt);
+            SetPresetChipState(PresetWeekButton, "next7", pickupAt, returnAt);
+        }
+
+        private static void SetPresetChipState(Button button, string preset, DateTime pickupAt, DateTime returnAt)
+        {
+            var expected = ComputePresetRange(preset);
+            bool active = pickupAt == expected.Pickup && returnAt == expected.Return;
+            button.CssClass = active ? "rental-preset-chip is-active" : "rental-preset-chip";
         }
 
         protected void PreviousPageButton_Click(object sender, EventArgs e)
@@ -128,12 +188,12 @@ namespace CarRental.Web
                         // P7 returns the total on result rows, so retry from page one if availability has changed.
                         using (var firstPage = VehicleSearchRepository.Search(criteria, 1, PageSize))
                         {
-                            ShowResults(firstPage, 1);
+                            ShowResults(firstPage, 1, criteria);
                         }
                     }
                     else
                     {
-                        ShowResults(results, pageNumber);
+                        ShowResults(results, pageNumber, criteria);
                     }
                 }
 
@@ -210,15 +270,73 @@ namespace CarRental.Web
                 "&pickup=" + HttpUtility.UrlEncode(PickupInput.Text) + "&return=" + HttpUtility.UrlEncode(ReturnInput.Text);
         }
 
-        private void ShowResults(DataTable results, int pageNumber)
+        protected string GetVehicleYear(int vehicleId)
         {
+            return _vehicleYears.TryGetValue(vehicleId, out var year)
+                ? year.ToString(CultureInfo.InvariantCulture)
+                : string.Empty;
+        }
+
+        protected static string GetVehicleTransmission(object categoryObj)
+        {
+            var category = Convert.ToString(categoryObj, CultureInfo.InvariantCulture) ?? string.Empty;
+            if (category.IndexOf("Cargo", StringComparison.OrdinalIgnoreCase) >= 0) return "Manual";
+            return "Automatic";
+        }
+
+        protected static string GetVehicleFuel(object categoryObj)
+        {
+            var category = Convert.ToString(categoryObj, CultureInfo.InvariantCulture) ?? string.Empty;
+            if (category.IndexOf("Electric", StringComparison.OrdinalIgnoreCase) >= 0) return "Electric";
+            if (category.IndexOf("Van", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                category.IndexOf("Full-Size SUV", StringComparison.OrdinalIgnoreCase) >= 0) return "Diesel";
+            return "Petrol";
+        }
+
+        protected static string GetVehicleSeats(object categoryObj)
+        {
+            var category = Convert.ToString(categoryObj, CultureInfo.InvariantCulture) ?? string.Empty;
+            if (category.IndexOf("Cargo", StringComparison.OrdinalIgnoreCase) >= 0) return "3 seats";
+            if (category.IndexOf("Minivan", StringComparison.OrdinalIgnoreCase) >= 0) return "8\u20139 seats";
+            if (category.IndexOf("Midsize SUV", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                category.IndexOf("Full-Size SUV", StringComparison.OrdinalIgnoreCase) >= 0) return "7 seats";
+            if (category.IndexOf("Mini", StringComparison.OrdinalIgnoreCase) >= 0) return "4 seats";
+            return "5 seats";
+        }
+
+        private void ShowResults(DataTable results, int pageNumber, VehicleSearchCriteria criteria)
+        {
+            _vehicleYears.Clear();
+            if (results.Rows.Count > 0)
+            {
+                try
+                {
+                    using (var fleet = ReservationRepository.ReadActiveVehicles())
+                    {
+                        foreach (DataRow row in fleet.Rows)
+                        {
+                            _vehicleYears[row.Field<int>("VehicleID")] = Convert.ToInt32(row["ModelYear"], CultureInfo.InvariantCulture);
+                        }
+                    }
+                }
+                catch (SqlException)
+                {
+                    // Optional year badge fallback.
+                }
+            }
+
             long total = results.Rows.Count == 0 ? 0 : results.Rows[0].Field<long>("TotalMatchCount");
             var window = new RentalPage(pageNumber, PageSize, total);
             VehicleResultsGrid.DataSource = results;
             VehicleResultsGrid.DataBind();
 
             CurrentPage = pageNumber;
-            ResultsSummary.Text = total == 0 ? "0 vehicles" : window.Range(total == 1 ? "vehicle" : "vehicles");
+            UpdatePresetHighlights(criteria.PickupAt, criteria.ReturnAt);
+            var rangeText = string.Format(CultureInfo.InvariantCulture, "{0:dd MMM yyyy, HH:mm} \u2013 {1:dd MMM yyyy, HH:mm}",
+                criteria.PickupAt, criteria.ReturnAt);
+            ResultsSummary.Text = total == 0
+                ? "0 available vehicles for " + rangeText
+                : window.Range(total == 1 ? "vehicle" : "vehicles") + " \u00B7 " + rangeText;
             PageNavigation.Visible = total > 0;
             SearchPages.Window = window;
             PreviousPageButton.Enabled = window.HasPrevious;

@@ -18,6 +18,51 @@ namespace CarRental.Web
         private static readonly string[] DateTimeFormats =
             { "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd'T'HH:mm:ss" };
 
+        private sealed class ServiceOptionInfo
+        {
+            public int Id { get; set; }
+            public string Name { get; set; }
+            public decimal UnitFee { get; set; }
+            public int MaxQuantity { get; set; }
+        }
+
+        private static readonly ServiceOptionInfo[] ServiceCatalog =
+        {
+            new ServiceOptionInfo { Id = 1, Name = "Infant Car Seat", UnitFee = 220.00m, MaxQuantity = 3 },
+            new ServiceOptionInfo { Id = 2, Name = "Child Car Seat", UnitFee = 190.00m, MaxQuantity = 3 },
+            new ServiceOptionInfo { Id = 3, Name = "Booster Seat", UnitFee = 140.00m, MaxQuantity = 3 },
+            new ServiceOptionInfo { Id = 4, Name = "GPS Navigation Unit", UnitFee = 180.00m, MaxQuantity = 1 },
+            new ServiceOptionInfo { Id = 5, Name = "Mobile Wi-Fi Hotspot", UnitFee = 250.00m, MaxQuantity = 1 },
+            new ServiceOptionInfo { Id = 6, Name = "Phone Mount", UnitFee = 60.00m, MaxQuantity = 2 },
+            new ServiceOptionInfo { Id = 7, Name = "USB Car Charger", UnitFee = 70.00m, MaxQuantity = 3 },
+            new ServiceOptionInfo { Id = 8, Name = "Roof Cargo Box", UnitFee = 450.00m, MaxQuantity = 1 },
+            new ServiceOptionInfo { Id = 9, Name = "Bicycle Rack", UnitFee = 350.00m, MaxQuantity = 1 },
+            new ServiceOptionInfo { Id = 10, Name = "Ski Rack", UnitFee = 320.00m, MaxQuantity = 1 },
+            new ServiceOptionInfo { Id = 11, Name = "Snow Chains Set", UnitFee = 240.00m, MaxQuantity = 1 },
+            new ServiceOptionInfo { Id = 12, Name = "Pet Carrier", UnitFee = 200.00m, MaxQuantity = 2 },
+            new ServiceOptionInfo { Id = 13, Name = "Pet Seat Cover", UnitFee = 120.00m, MaxQuantity = 1 },
+            new ServiceOptionInfo { Id = 14, Name = "Cooler Box", UnitFee = 150.00m, MaxQuantity = 1 },
+            new ServiceOptionInfo { Id = 15, Name = "Cargo Tie-Down Kit", UnitFee = 110.00m, MaxQuantity = 3 }
+        };
+
+        private static readonly Dictionary<int, ServiceOptionInfo> ServiceCatalogById =
+            ServiceCatalog.ToDictionary(item => item.Id);
+
+        protected string ServiceCatalogJson => JsonConvert.SerializeObject(new
+        {
+            culture = CultureInfo.CurrentCulture.Name,
+            services = ServiceCatalog.OrderBy(item => item.Name).Select(item => new
+            {
+                id = item.Id,
+                name = item.Name,
+                unitFee = item.UnitFee,
+                maxQty = item.MaxQuantity
+            })
+        }).Replace("</", "<\\/");
+
+        protected string VehicleCatalogJson { get; private set; } = "[]";
+        protected string BaseEstimateInvariant { get; private set; } = string.Empty;
+
         private bool CanCreate => Request.IsAuthenticated && User.IsInRole("RENTAL_AGENT");
 
         protected override void OnInit(EventArgs e)
@@ -168,10 +213,36 @@ namespace CarRental.Web
         {
             if (CanCreate && !Response.IsRequestBeingRedirected)
             {
+                LoadVehicleCatalog();
                 BindVehicleSummary();
             }
 
             base.OnPreRender(e);
+        }
+
+        private void LoadVehicleCatalog()
+        {
+            try
+            {
+                using (var vehicles = ReservationRepository.ReadActiveVehicles())
+                {
+                    var items = vehicles.AsEnumerable().Select(r => new
+                    {
+                        id = r.Field<int>("VehicleID"),
+                        plate = r.Field<string>("RegistrationPlate"),
+                        make = r.Field<string>("Make"),
+                        model = r.Field<string>("Model"),
+                        year = Convert.ToInt32(r["ModelYear"], CultureInfo.InvariantCulture),
+                        category = r.Field<string>("CategoryName")
+                    }).ToList();
+                    VehicleCatalogJson = JsonConvert.SerializeObject(items).Replace("</", "<\\/");
+                }
+            }
+            catch (SqlException exception)
+            {
+                System.Diagnostics.Trace.TraceError("Could not load active vehicles for reservation picker. {0}", exception);
+                VehicleCatalogJson = "[]";
+            }
         }
 
         private void BindVehicleSummary()
@@ -197,12 +268,21 @@ namespace CarRental.Web
                     SummaryPhoto.Category = vehicle.Field<string>("CategoryName");
                     VehicleName.Text = SummaryPhoto.Make + " " + SummaryPhoto.Model;
                     VehiclePlate.Text = vehicle.Field<string>("RegistrationPlate");
-                    SummaryPickup.Text = pickupAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
-                    SummaryReturn.Text = returnAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+                    SummaryPickup.Text = pickupAt.ToString("dd MMM yyyy, HH:mm", CultureInfo.InvariantCulture);
+                    SummaryReturn.Text = returnAt.ToString("dd MMM yyyy, HH:mm", CultureInfo.InvariantCulture);
                     SummaryDuration.Text = vehicle.IsNull("BillableDays")
                         ? "\u2014" : string.Format(CultureInfo.CurrentCulture, "{0:N0} day(s)", vehicle["BillableDays"]);
-                    SummaryEstimate.Text = vehicle.IsNull("BaseRentalEstimate")
-                        ? "Unavailable for these dates" : string.Format(CultureInfo.CurrentCulture, "{0:N2}", vehicle["BaseRentalEstimate"]);
+                    if (vehicle.IsNull("BaseRentalEstimate"))
+                    {
+                        SummaryEstimate.Text = "Unavailable for these dates";
+                        BaseEstimateInvariant = string.Empty;
+                    }
+                    else
+                    {
+                        var estimate = vehicle.Field<decimal>("BaseRentalEstimate");
+                        SummaryEstimate.Text = string.Format(CultureInfo.CurrentCulture, "\u20BA{0:N2}", estimate);
+                        BaseEstimateInvariant = estimate.ToString("0.00", CultureInfo.InvariantCulture);
+                    }
                     VehicleSummary.Visible = true;
                 }
             }
@@ -247,6 +327,14 @@ namespace CarRental.Web
                 if (selections.ContainsKey(serviceId))
                 {
                     ShowError("List each service once.");
+                    return false;
+                }
+
+                if (ServiceCatalogById.TryGetValue(serviceId, out var option) && quantity > option.MaxQuantity)
+                {
+                    ShowError(option.MaxQuantity == 1
+                        ? string.Format(CultureInfo.CurrentCulture, "{0} can only be added once per reservation.", option.Name)
+                        : string.Format(CultureInfo.CurrentCulture, "{0} allows up to {1} units per reservation.", option.Name, option.MaxQuantity));
                     return false;
                 }
 

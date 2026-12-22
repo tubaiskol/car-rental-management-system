@@ -2,6 +2,7 @@ using System;
 using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
+using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 
@@ -9,11 +10,13 @@ namespace CarRental.Web
 {
     public partial class FleetVehicles : Page
     {
-        private const int PageSize = 25;
         private const string ViewStateSessionKey = "FleetVehicles.ViewStateKey";
         private const string StatusSessionKey = "FleetVehicles.Status";
 
         private int? _vehicleId;
+        private int _pageNumber = 1;
+        private int _pageSize = 25;
+        private string _searchQuery = string.Empty;
 
         private bool CanManageFleet => Request.IsAuthenticated && User.IsInRole("FLEET_STAFF");
 
@@ -56,6 +59,24 @@ namespace CarRental.Web
 
             var mode = Request.QueryString["mode"];
             var vehicleIdText = Request.QueryString["id"];
+            _pageNumber = RentalPage.ReadNumber(Request.QueryString["page"]);
+            _pageSize = RentalPage.ReadPageSize(Request.QueryString["pageSize"]);
+            _searchQuery = (Request.QueryString["q"] ?? string.Empty).Trim();
+            if (_searchQuery.Length > 100)
+            {
+                _searchQuery = _searchQuery.Substring(0, 100);
+            }
+
+            if (!IsPostBack)
+            {
+                SearchInput.Text = _searchQuery;
+            }
+
+            ClearSearchLink.Visible = _searchQuery.Length > 0;
+            ClearSearchLink.NavigateUrl = BuildListUrl(1, _pageSize, string.Empty);
+            RegisterVehicleLink.NavigateUrl = BuildListUrl(_pageNumber, _pageSize, _searchQuery) + "&mode=new#fleet-editor";
+            CancelEditLink.NavigateUrl = BuildListUrl(_pageNumber, _pageSize, _searchQuery);
+
             try
             {
                 LoadList();
@@ -106,6 +127,23 @@ namespace CarRental.Web
             }
         }
 
+        protected void SearchButton_Click(object sender, EventArgs e)
+        {
+            if (!CanManageFleet)
+            {
+                return;
+            }
+
+            var term = SearchInput.Text.Trim();
+            if (term.Length > 100)
+            {
+                term = term.Substring(0, 100);
+            }
+
+            Response.Redirect(ResolveUrl(BuildListUrl(1, _pageSize, term)), false);
+            Context.ApplicationInstance.CompleteRequest();
+        }
+
         protected void SaveButton_Click(object sender, EventArgs e)
         {
             if (!CanManageFleet || !EditorPanel.Visible || !EditorPanel.Enabled || !TryReadEditor(out var details))
@@ -128,13 +166,12 @@ namespace CarRental.Web
 
         private void LoadList()
         {
-            int pageNumber = RentalPage.ReadNumber(Request.QueryString["page"]);
-
-            using (var vehicles = FleetVehicleRepository.ReadPage(pageNumber, PageSize))
+            using (var vehicles = FleetVehicleRepository.ReadPage(_pageNumber, _pageSize, _searchQuery))
             {
-                if (vehicles.Rows.Count == 0 && pageNumber > 1)
+                if (vehicles.Rows.Count == 0 && _pageNumber > 1)
                 {
-                    RedirectToList();
+                    Response.Redirect(ResolveUrl(BuildListUrl(1, _pageSize, _searchQuery)), false);
+                    Context.ApplicationInstance.CompleteRequest();
                     return;
                 }
 
@@ -146,16 +183,12 @@ namespace CarRental.Web
                 }
 
                 long count = vehicles.Rows.Count == 0 ? 0 : vehicles.Rows[0].Field<long>("TotalCount");
-                var window = new RentalPage(pageNumber, PageSize, count);
-                ListSummary.Text = count == 0 ? string.Empty : window.Range(count == 1 ? "vehicle" : "vehicles");
-                FleetPages.Window = window;
-                FleetPages.PageUrl = page => RentalPage.Url("FleetVehicles", page);
-                PreviousPageLink.Enabled = window.HasPrevious;
-                PreviousPageLink.NavigateUrl = window.HasPrevious ? FleetPages.PageUrl(pageNumber - 1) : null;
-                PreviousPageLink.Attributes["aria-disabled"] = window.HasPrevious ? null : "true";
-                NextPageLink.Enabled = window.HasNext;
-                NextPageLink.NavigateUrl = window.HasNext ? FleetPages.PageUrl(pageNumber + 1) : null;
-                NextPageLink.Attributes["aria-disabled"] = window.HasNext ? null : "true";
+                var window = new RentalPage(_pageNumber, _pageSize, count);
+                Func<int, int, string> pageUrl = (page, size) => BuildListUrl(page, size, _searchQuery);
+                FleetTopBar.Window = window;
+                FleetTopBar.PageUrl = pageUrl;
+                FleetPager.Window = window;
+                FleetPager.PageUrl = pageUrl;
             }
 
             var status = Session[StatusSessionKey] as string;
@@ -171,13 +204,11 @@ namespace CarRental.Web
 
         private void ShowEditor(FleetVehicleDetails vehicle)
         {
-            using (var categories = FleetVehicleRepository.ReadCategorySuggestions())
+            if (!IsPostBack || CategoryInput.Items.Count == 0)
             {
-                CategoryOptions.DataSource = categories;
-                CategoryOptions.DataBind();
+                BindCategoryOptions(vehicle);
             }
 
-            CategoryHint.Text = "Choose a suggestion or enter the ID of an existing category.";
             if (vehicle == null)
             {
                 EditorHeading.Text = "Register vehicle";
@@ -187,7 +218,6 @@ namespace CarRental.Web
             {
                 var vehicleId = _vehicleId.Value;
                 EditorHeading.Text = "Edit vehicle #" + vehicleId.ToString(CultureInfo.CurrentCulture);
-                CategoryHint.Text = "Current category is " + vehicle.CategoryName + ". " + CategoryHint.Text;
                 OdometerHint.Text = "Leave blank to keep the recorded reading.";
                 RetireLink.NavigateUrl = VehicleUrl(vehicleId, true);
                 RetireLink.Visible = vehicle.OperationalStatus != "RETIRED";
@@ -198,12 +228,38 @@ namespace CarRental.Web
                     MakeInput.Text = vehicle.Make;
                     ModelInput.Text = vehicle.Model;
                     YearInput.Text = vehicle.ModelYear.ToString(CultureInfo.InvariantCulture);
-                    CategoryInput.Text = vehicle.CategoryId.ToString(CultureInfo.InvariantCulture);
                     StatusInput.SelectedValue = vehicle.OperationalStatus;
                 }
             }
 
             EditorPanel.Visible = true;
+        }
+
+        private void BindCategoryOptions(FleetVehicleDetails vehicle)
+        {
+            CategoryInput.Items.Clear();
+            CategoryInput.Items.Add(new ListItem("Choose a category", string.Empty));
+
+            using (var categories = FleetVehicleRepository.ReadCategories())
+            {
+                foreach (DataRow row in categories.Rows)
+                {
+                    var idText = row.Field<int>("VehicleCategoryID").ToString(CultureInfo.InvariantCulture);
+                    var name = row.Field<string>("CategoryName");
+                    CategoryInput.Items.Add(new ListItem(name, idText));
+                }
+            }
+
+            if (vehicle != null)
+            {
+                var currentId = vehicle.CategoryId.ToString(CultureInfo.InvariantCulture);
+                if (CategoryInput.Items.FindByValue(currentId) == null && !string.IsNullOrWhiteSpace(vehicle.CategoryName))
+                {
+                    CategoryInput.Items.Add(new ListItem(vehicle.CategoryName, currentId));
+                }
+
+                CategoryInput.SelectedValue = currentId;
+            }
         }
 
         private bool TryReadEditor(out FleetVehicleDetails details)
@@ -225,9 +281,24 @@ namespace CarRental.Web
                 return false;
             }
 
-            if (!TryReadPositiveInt(CategoryInput.Text.Trim(), out var categoryId))
+            if (!TryReadPositiveInt(CategoryInput.SelectedValue, out var categoryId))
             {
-                ShowError("Choose or enter a positive vehicle category ID.");
+                ShowError("Choose a vehicle category.");
+                return false;
+            }
+
+            try
+            {
+                if (!FleetVehicleRepository.CategoryExists(categoryId))
+                {
+                    ShowError("The selected vehicle category was not found. Choose an existing category.");
+                    return false;
+                }
+            }
+            catch (SqlException exception)
+            {
+                System.Diagnostics.Trace.TraceError("Could not validate the vehicle category. {0}", exception);
+                ShowError("The vehicle category could not be verified. Please try again.");
                 return false;
             }
 
@@ -263,7 +334,16 @@ namespace CarRental.Web
             {
                 var savedId = FleetVehicleRepository.Save(operation, _vehicleId, details);
                 Session[StatusSessionKey] = string.Format(CultureInfo.CurrentCulture, statusFormat, savedId);
-                RedirectToList();
+                if (operation == "CREATE")
+                {
+                    Response.Redirect(ResolveUrl(BuildListUrl(1, _pageSize, string.Empty)), false);
+                }
+                else
+                {
+                    Response.Redirect(ResolveUrl(BuildListUrl(_pageNumber, _pageSize, _searchQuery)), false);
+                }
+
+                Context.ApplicationInstance.CompleteRequest();
             }
             catch (SqlException exception)
             {
@@ -279,7 +359,7 @@ namespace CarRental.Web
                         ShowError("Enter valid vehicle details, an odometer reading and a fleet status.");
                         break;
                     case 52105:
-                        ShowError("The vehicle category was not found. Choose or enter an existing category ID.");
+                        ShowError("The selected vehicle category was not found. Choose an existing category.");
                         break;
                     case 52107:
                     case 2601:
@@ -305,10 +385,17 @@ namespace CarRental.Web
             return int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out parsed) && parsed > 0;
         }
 
+        private static string BuildListUrl(int page, int pageSize, string search)
+        {
+            var url = RentalPage.Url("FleetVehicles", page, pageSize);
+            return string.IsNullOrWhiteSpace(search)
+                ? url
+                : url + "&q=" + HttpUtility.UrlEncode(search.Trim());
+        }
+
         protected string VehicleUrl(int vehicleId, bool retire = false)
         {
-            int page = RentalPage.ReadNumber(Request.QueryString["page"]);
-            return RentalPage.Url("FleetVehicles", page) + "&id=" + vehicleId.ToString(CultureInfo.InvariantCulture)
+            return BuildListUrl(_pageNumber, _pageSize, _searchQuery) + "&id=" + vehicleId.ToString(CultureInfo.InvariantCulture)
                 + (retire ? "&mode=retire" : string.Empty) + "#fleet-editor";
         }
 
@@ -321,12 +408,6 @@ namespace CarRental.Web
                 case "Retired": return "fleet-retired";
                 default: return string.Empty;
             }
-        }
-
-        private void RedirectToList()
-        {
-            Response.Redirect(ResolveUrl("~/FleetVehicles"), false);
-            Context.ApplicationInstance.CompleteRequest();
         }
 
         private void ShowVehicleNotFound()

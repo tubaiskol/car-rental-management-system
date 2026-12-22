@@ -106,13 +106,14 @@ namespace CarRental.Web
                     }
 
                     InvoiceHeading.Text = "Invoice #" + _invoiceNumber.ToString(CultureInfo.CurrentCulture);
+                    InvoiceSubtitle.Text = InvoiceHeading.Text;
                     ReservationNumber.Text = _reservationId.Value.ToString(CultureInfo.CurrentCulture);
                     RegistrationPlate.Text = rental.Field<string>("RegistrationPlate");
                     var culture = CultureInfo.CurrentCulture;
                     var displayedAmount = ViewState["AmountDue"] is decimal displayed ? displayed : total.Value;
                     AmountDue.Text = displayedAmount.ToString("N2", culture);
                     PaymentCustomer.Text = rental.Field<string>("CustomerName");
-                    InvoiceIssuedAt.Text = rental.Field<DateTime?>("IssuedAt")?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? "\u2014";
+                    InvoiceIssuedAt.Text = rental.Field<DateTime?>("IssuedAt")?.ToString("dd MMM yyyy, HH:mm", CultureInfo.InvariantCulture) ?? "\u2014";
                     FormPanel.Attributes["data-billing-base"] = displayedAmount.ToString("0.00", CultureInfo.InvariantCulture);
                     FormPanel.Attributes["data-billing-culture"] = culture.Name;
                     FormPanel.Attributes["data-billing-decimal"] = culture.NumberFormat.NumberDecimalSeparator;
@@ -223,6 +224,11 @@ namespace CarRental.Web
             return _selectedRentalId == id;
         }
 
+        protected static string FormatDateTime(object value)
+        {
+            return value is DateTime dt ? dt.ToString("dd MMM yyyy, HH:mm", CultureInfo.InvariantCulture) : string.Empty;
+        }
+
         protected string QueueSelectionUrl(int id)
         {
             return RentalPage.Url(nameof(RecordPayment), _queuePage, _queueSize)
@@ -273,7 +279,9 @@ namespace CarRental.Web
 
                 long total = entries.Rows.Count == 0 ? 0 : entries.Rows[0].Field<long>("TotalCount");
                 var page = new RentalPage(_queuePage, _queueSize, total);
-                QueueRange.Text = total == 0 ? string.Empty : page.Range(total == 1 ? "invoice" : "invoices");
+                UnpaidCountBadge.Text = string.Format(CultureInfo.GetCultureInfo("en-US"),
+                    "{0:N0} {1}", total, total == 1 ? "Unpaid Invoice" : "Unpaid Invoices");
+                QueueRange.Text = total == 0 ? string.Empty : page.Range(total == 1 ? "unpaid invoice" : "unpaid invoices");
                 QueuePages.Window = page;
                 QueuePages.PageUrl = number => RentalPage.Url(nameof(RecordPayment), number, _queueSize);
             }

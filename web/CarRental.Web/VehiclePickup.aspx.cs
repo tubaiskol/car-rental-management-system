@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
+using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 
@@ -12,15 +13,20 @@ namespace CarRental.Web
     {
         private const string ViewStateSessionKey = "VehiclePickup.ViewStateKey";
         private const string ReceiptSessionKey = "VehiclePickup.Receipt";
+        private const string BatchCancelSessionKey = "VehiclePickup.BatchCancel";
 
         private static readonly string[] DateTimeFormats =
             { "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd'T'HH:mm:ss" };
 
         private int? _reservationId;
-        private int _queuePage;
-        private int _queueSize;
+        private int _queuePage = 1;
+        private int _queueSize = 25;
+        private string _queueBucket = "all";
+        private string _queueSearch = string.Empty;
+        private DateTime _now = DateTime.Now;
 
         private bool CanRecordPickup => Request.IsAuthenticated && User.IsInRole("RENTAL_AGENT");
+        protected string SelectedLicenseClass { get; private set; } = string.Empty;
 
         protected override void OnInit(EventArgs e)
         {
@@ -92,9 +98,10 @@ namespace CarRental.Web
                 ReservationHeading.Text = "Reservation #" + reservationId.ToString(CultureInfo.CurrentCulture);
                 CustomerName.Text = reservation.CustomerName;
                 RegistrationPlate.Text = reservation.RegistrationPlate;
-                PlannedPickup.Text = reservation.PlannedPickupAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
-                PlannedReturn.Text = reservation.PlannedReturnAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+                PlannedPickup.Text = reservation.PlannedPickupAt.ToString("dd MMM yyyy, HH:mm", CultureInfo.InvariantCulture);
+                PlannedReturn.Text = reservation.PlannedReturnAt.ToString("dd MMM yyyy, HH:mm", CultureInfo.InvariantCulture);
                 RecordedOdometer.Text = reservation.CurrentOdometerKm.ToString("N0", CultureInfo.CurrentCulture) + " km";
+                BindSelectedLicense(reservation);
                 if (!IsPostBack && Session[CreateReservation.PickupNotesSessionKey] is Dictionary<int, string> pickupNotes &&
                     pickupNotes.TryGetValue(reservationId, out var handoverNotes))
                 {
@@ -103,6 +110,7 @@ namespace CarRental.Web
 
                 FormPanel.Visible = true;
                 LoadQueue();
+                BackToQueueLink.NavigateUrl = BuildQueueUrl(_queuePage, _queueSize, _queueBucket, _queueSearch);
             }
             catch (SqlException exception)
             {
@@ -190,7 +198,7 @@ namespace CarRental.Web
                 }
 
                 Session[ReceiptSessionKey] = new[] { _reservationId.Value, rentalId.Value };
-                Response.Redirect(ResolveUrl("~/VehiclePickup"), false);
+                Response.Redirect(ResolveUrl(BuildQueueUrl(_queuePage, _queueSize, _queueBucket, _queueSearch)), false);
                 Context.ApplicationInstance.CompleteRequest();
             }
             catch (SqlException exception)
@@ -198,7 +206,9 @@ namespace CarRental.Web
                 var reason = GetRollbackReason(exception.Number);
                 if (reason != null)
                 {
+                    RollbackHeading.Text = "Pickup rolled back";
                     RollbackReason.Text = reason;
+                    RollbackDetail.Text = "No rental or pickup inspection was saved for this attempt.";
                     RollbackPanel.Visible = true;
                 }
                 else
@@ -214,19 +224,233 @@ namespace CarRental.Web
             return _reservationId == id;
         }
 
+        protected static string StatusLabel(object status)
+        {
+            switch ((status as string)?.Trim().ToUpperInvariant())
+            {
+                case "ACTIVE": return "Ready for pickup";
+                case "OUT_OF_SERVICE": return "Out of service";
+                case "RETIRED": return "Retired";
+                default: return status as string ?? string.Empty;
+            }
+        }
+
+        protected static string FormatDateTime(object value)
+        {
+            return value is DateTime dt ? dt.ToString("dd MMM yyyy, HH:mm", CultureInfo.InvariantCulture) : string.Empty;
+        }
+
+        protected string ScheduleLabel(object pickupObj, object returnObj)
+        {
+            if (!(pickupObj is DateTime pickup)) return string.Empty;
+            if (returnObj is DateTime plannedReturn && plannedReturn < _now) return "Window passed";
+            if (pickup < _now) return "Overdue";
+            if (pickup.Date == _now.Date) return "Today";
+            return "Upcoming";
+        }
+
+        protected string ScheduleClass(object pickupObj, object returnObj)
+        {
+            if (!(pickupObj is DateTime pickup)) return string.Empty;
+            if (returnObj is DateTime plannedReturn && plannedReturn < _now) return "schedule-expired";
+            if (pickup < _now) return "schedule-overdue";
+            if (pickup.Date == _now.Date) return "schedule-today";
+            return "schedule-upcoming";
+        }
+
+        protected void PickupQueueGrid_RowDataBound(object sender, GridViewRowEventArgs e)
+        {
+            if (e.Row.RowType == DataControlRowType.DataRow && e.Row.DataItem is DataRowView row)
+            {
+                var pickup = Convert.ToDateTime(row["PlannedPickupAt"], CultureInfo.InvariantCulture);
+                if (pickup < _now)
+                {
+                    e.Row.CssClass = string.IsNullOrEmpty(e.Row.CssClass) ? "pickup-row-overdue" : e.Row.CssClass + " pickup-row-overdue";
+                }
+            }
+        }
+
+        protected void QueueSearchButton_Click(object sender, EventArgs e)
+        {
+            if (!CanRecordPickup)
+            {
+                return;
+            }
+
+            _queueBucket = ReadBucket(Request.QueryString["bucket"]);
+            _queueSize = RentalPage.ReadPageSize(Request.QueryString["pageSize"]);
+            var term = QueueSearchInput.Text.Trim();
+            if (term.Length > 100) term = term.Substring(0, 100);
+            Response.Redirect(ResolveUrl(BuildQueueUrl(1, _queueSize, _queueBucket, term)), false);
+            Context.ApplicationInstance.CompleteRequest();
+        }
+
+        protected string LicenseLabel(object numberObj, object issueObj, object expiryObj)
+        {
+            var number = Convert.ToString(numberObj);
+            if (string.IsNullOrWhiteSpace(number) || !(issueObj is DateTime issue) || !(expiryObj is DateTime expiry))
+            {
+                return "Missing";
+            }
+
+            var today = _now.Date;
+            if (expiry.Date < today) return "Expired";
+            if (issue.Date > today) return "Not yet valid";
+            return "Valid";
+        }
+
+        protected string LicenseClass(object numberObj, object issueObj, object expiryObj)
+        {
+            switch (LicenseLabel(numberObj, issueObj, expiryObj))
+            {
+                case "Valid": return "license-valid";
+                case "Expired": return "license-expired";
+                default: return "license-missing";
+            }
+        }
+
+        private void BindSelectedLicense(PickupReservation reservation)
+        {
+            _now = DateTime.Now;
+            var label = LicenseLabel(reservation.LicenseNumber, reservation.LicenseIssueDate, reservation.LicenseExpiryDate);
+            SelectedLicenseStatus.Text = label;
+            SelectedLicenseClass = LicenseClass(reservation.LicenseNumber, reservation.LicenseIssueDate, reservation.LicenseExpiryDate);
+            if (label == "Valid")
+            {
+                SelectedLicenseDetail.Text = string.Format(CultureInfo.InvariantCulture, " {0} (exp. {1:dd MMM yyyy})",
+                    reservation.LicenseNumber, reservation.LicenseExpiryDate.Value);
+                UpdateLicenseLink.Visible = false;
+            }
+            else
+            {
+                SelectedLicenseDetail.Text = label == "Expired" && reservation.LicenseExpiryDate.HasValue
+                    ? string.Format(CultureInfo.InvariantCulture, " (expired {0:dd MMM yyyy})", reservation.LicenseExpiryDate.Value)
+                    : " (required before pickup)";
+                UpdateLicenseLink.NavigateUrl = "~/Customers?id=" + reservation.CustomerId.ToString(CultureInfo.InvariantCulture) + "#customer-editor";
+                UpdateLicenseLink.Visible = true;
+            }
+        }
+
+        protected static string StatusClass(object status)
+        {
+            switch ((status as string)?.Trim().ToUpperInvariant())
+            {
+                case "ACTIVE": return "fleet-active";
+                case "OUT_OF_SERVICE": return "fleet-out-of-service";
+                case "RETIRED": return "fleet-retired";
+                default: return string.Empty;
+            }
+        }
+
         protected string QueueSelectionUrl(int id)
         {
-            return RentalPage.Url("VehiclePickup", _queuePage, _queueSize)
+            return BuildQueueUrl(_queuePage, _queueSize, _queueBucket, _queueSearch)
                 + "&id=" + id.ToString(CultureInfo.InvariantCulture) + "#pickup-handover";
         }
 
-        protected void QueuePageSize_Changed(object sender, EventArgs e)
+        private static string ReadBucket(string value)
         {
-            if (QueuePanel.Visible && Request.Form["__EVENTTARGET"] == QueuePageSize.UniqueID)
+            switch ((value ?? string.Empty).Trim().ToLowerInvariant())
             {
-                int size = RentalPage.ReadQueueSize(QueuePageSize.SelectedValue);
-                Response.Redirect(ResolveUrl(RentalPage.Url("VehiclePickup", 1, size)), false);
+                case "overdue": return "overdue";
+                case "today": return "today";
+                case "upcoming": return "upcoming";
+                default: return "all";
+            }
+        }
+
+        private static string BuildQueueUrl(int page, int size, string bucket, string search)
+        {
+            var url = RentalPage.Url("VehiclePickup", page, size);
+            if (!string.IsNullOrEmpty(bucket) && bucket != "all")
+            {
+                url += "&bucket=" + HttpUtility.UrlEncode(bucket);
+            }
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                url += "&q=" + HttpUtility.UrlEncode(search.Trim());
+            }
+
+            return url;
+        }
+
+        protected void BatchCancelConfirmButton_Click(object sender, EventArgs e)
+        {
+            if (!CanRecordPickup)
+            {
+                return;
+            }
+
+            SuccessPanel.Visible = false;
+            RollbackPanel.Visible = false;
+            ErrorMessage.Visible = false;
+
+            var rawValues = Request.Form.GetValues("batchCancelIds");
+            var selectedIds = new List<int>();
+            var seen = new HashSet<int>();
+            if (rawValues != null)
+            {
+                foreach (var raw in rawValues)
+                {
+                    if (int.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed) &&
+                        parsed > 0 && seen.Add(parsed))
+                    {
+                        selectedIds.Add(parsed);
+                    }
+                }
+            }
+
+            if (selectedIds.Count == 0)
+            {
+                ShowError("Select at least one confirmed reservation to cancel.");
+                return;
+            }
+
+            try
+            {
+                var cancelledCount = RentalWorkflowRepository.BatchCancelReservations(selectedIds);
+                if (!cancelledCount.HasValue)
+                {
+                    ShowError("The batch cancellation result could not be confirmed. Refresh the queue and try again.");
+                    return;
+                }
+
+                Session[BatchCancelSessionKey] = cancelledCount.Value;
+                Response.Redirect(ResolveUrl(BuildQueueUrl(1, _queueSize, _queueBucket, _queueSearch)), false);
                 Context.ApplicationInstance.CompleteRequest();
+            }
+            catch (SqlException exception)
+            {
+                var reason = GetBatchCancelRollbackReason(exception.Number);
+                if (reason != null)
+                {
+                    RollbackHeading.Text = "Batch cancellation rolled back";
+                    RollbackReason.Text = reason;
+                    RollbackDetail.Text = "No reservations were cancelled for this attempt.";
+                    RollbackPanel.Visible = true;
+                }
+                else
+                {
+                    System.Diagnostics.Trace.TraceError("Batch reservation cancellation failed. {0}", exception);
+                    ShowError("Could not cancel the selected reservations. Please try again.");
+                }
+            }
+        }
+
+        private static string GetBatchCancelRollbackReason(int errorNumber)
+        {
+            switch (errorNumber)
+            {
+                case 51501:
+                case 51502:
+                    return "The reservation selection was invalid.";
+                case 51503:
+                    return "Select at least one confirmed reservation to cancel.";
+                case 51504:
+                    return "One or more selected reservations are missing or no longer confirmed.";
+                default:
+                    return null;
             }
         }
 
@@ -235,21 +459,49 @@ namespace CarRental.Web
             if (!IsPostBack && Session[ReceiptSessionKey] is int[] receipt)
             {
                 Session.Remove(ReceiptSessionKey);
+                SuccessHeading.Text = "Pickup completed";
                 SuccessMessage.Text = string.Format(CultureInfo.CurrentCulture,
                     "Reservation #{0} was converted to rental #{1}. The pickup inspection was saved.", receipt[0], receipt[1]);
                 SuccessPanel.Visible = true;
             }
+            else if (!IsPostBack && Session[BatchCancelSessionKey] is int cancelledCount)
+            {
+                Session.Remove(BatchCancelSessionKey);
+                SuccessHeading.Text = "Reservations cancelled";
+                SuccessMessage.Text = string.Format(CultureInfo.CurrentCulture,
+                    cancelledCount == 1
+                        ? "1 confirmed reservation was cancelled atomically."
+                        : "{0:N0} confirmed reservations were cancelled atomically.",
+                    cancelledCount);
+                SuccessPanel.Visible = true;
+            }
 
+            _now = DateTime.Now;
             _queuePage = RentalPage.ReadNumber(Request.QueryString["page"]);
-            _queueSize = RentalPage.ReadQueueSize(Request.QueryString["pageSize"]);
-            if (!IsPostBack)
-                QueuePageSize.SelectedValue = _queueSize.ToString(CultureInfo.InvariantCulture);
+            _queueSize = RentalPage.ReadPageSize(Request.QueryString["pageSize"]);
+            _queueBucket = ReadBucket(Request.QueryString["bucket"]);
+            _queueSearch = (Request.QueryString["q"] ?? string.Empty).Trim();
+            if (_queueSearch.Length > 100) _queueSearch = _queueSearch.Substring(0, 100);
 
-            using (var entries = RentalWorkflowRepository.ReadConfirmedPickups(_queuePage, _queueSize))
+            if (!IsPostBack)
+            {
+                QueueSearchInput.Text = _queueSearch;
+            }
+
+            ClearQueueSearchLink.Visible = _queueSearch.Length > 0;
+            ClearQueueSearchLink.NavigateUrl = BuildQueueUrl(1, _queueSize, _queueBucket, string.Empty);
+
+            var counts = RentalWorkflowRepository.ReadPickupBucketCounts(_now);
+            BindBucketLink(AllBucketLink, "All", counts.AllCount, "all");
+            BindBucketLink(OverdueBucketLink, "Overdue", counts.OverdueCount, "overdue");
+            BindBucketLink(TodayBucketLink, "Today", counts.TodayCount, "today");
+            BindBucketLink(UpcomingBucketLink, "Upcoming", counts.UpcomingCount, "upcoming");
+
+            using (var entries = RentalWorkflowRepository.ReadConfirmedPickups(_queuePage, _queueSize, _queueBucket, _queueSearch, _now))
             {
                 if (entries.Rows.Count == 0 && _queuePage > 1)
                 {
-                    Response.Redirect(ResolveUrl(RentalPage.Url("VehiclePickup", 1, _queueSize)), false);
+                    Response.Redirect(ResolveUrl(BuildQueueUrl(1, _queueSize, _queueBucket, _queueSearch)), false);
                     Context.ApplicationInstance.CompleteRequest();
                     return;
                 }
@@ -261,12 +513,25 @@ namespace CarRental.Web
 
                 long total = entries.Rows.Count == 0 ? 0 : entries.Rows[0].Field<long>("TotalCount");
                 var window = new RentalPage(_queuePage, _queueSize, total);
-                QueueRange.Text = total == 0 ? string.Empty : window.Range(total == 1 ? "reservation" : "reservations");
-                QueuePages.Window = window;
-                QueuePages.PageUrl = page => RentalPage.Url("VehiclePickup", page, _queueSize);
+                QueuePager.Window = window;
+                QueuePager.PageUrl = (page, size) => BuildQueueUrl(page, size, _queueBucket, _queueSearch);
             }
 
             QueuePanel.Visible = true;
+        }
+
+        private void BindBucketLink(HyperLink link, string label, int count, string bucket)
+        {
+            link.Text = string.Format(CultureInfo.CurrentCulture, "{0} ({1:N0})", label, count);
+            link.NavigateUrl = BuildQueueUrl(1, _queueSize, bucket, _queueSearch);
+            if (_queueBucket == bucket)
+            {
+                link.Attributes["aria-current"] = "page";
+            }
+            else
+            {
+                link.Attributes.Remove("aria-current");
+            }
         }
 
         private static string GetRollbackReason(int errorNumber)
@@ -284,7 +549,7 @@ namespace CarRental.Web
                 case 51705:
                     return "Pickup time must be between reservation creation and the current time.";
                 case 51706:
-                    return "The reservation holder needs a valid driver’s license at pickup.";
+                    return "The reservation holder needs a valid driver\u2019s license at pickup.";
                 case 51707:
                     return "The vehicle is already out on a rental.";
                 case 51708:

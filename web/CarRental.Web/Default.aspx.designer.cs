@@ -62,6 +62,10 @@ namespace CarRental.Web
         /// </summary>
         protected global::System.Web.UI.WebControls.GridView ReservationStatusGrid;
 
+        protected global::System.Web.UI.WebControls.Literal TopVehicleRevenueKpi;
+
+        protected global::System.Web.UI.WebControls.GridView TopVehicleRevenueGrid;
+
         /// <summary>
         /// RentalPanel control.
         /// </summary>
@@ -70,6 +74,28 @@ namespace CarRental.Web
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Panel RentalPanel;
+
+        protected global::System.Web.UI.WebControls.PlaceHolder RentalReportError;
+
+        protected global::System.Web.UI.WebControls.PlaceHolder RentalReports;
+
+        protected global::System.Web.UI.WebControls.Literal RentalPendingPickupsKpi;
+
+        protected global::System.Web.UI.WebControls.Literal RentalOverduePickupsKpi;
+
+        protected global::System.Web.UI.WebControls.Literal RentalOpenRentalsKpi;
+
+        protected global::System.Web.UI.WebControls.Literal RentalValidLicensesKpi;
+
+        protected global::System.Web.UI.WebControls.Literal RentalValidLicensesSub;
+
+        protected global::System.Web.UI.WebControls.GridView RentalPipelineGrid;
+
+        protected global::System.Web.UI.WebControls.GridView RentalCategoryGrid;
+
+        protected global::System.Web.UI.WebControls.GridView RentalMonthlyGrid;
+
+        protected global::System.Web.UI.WebControls.GridView RentalLicenseGrid;
 
         /// <summary>
         /// FleetPanel control.
@@ -80,6 +106,16 @@ namespace CarRental.Web
         /// </remarks>
         protected global::System.Web.UI.WebControls.Panel FleetPanel;
 
+        protected global::System.Web.UI.WebControls.PlaceHolder FleetReportError;
+
+        protected global::System.Web.UI.WebControls.PlaceHolder FleetReports;
+
+        protected global::System.Web.UI.WebControls.GridView FleetStatusGrid;
+
+        protected global::System.Web.UI.WebControls.GridView FleetMaintenanceGrid;
+
+        protected global::System.Web.UI.WebControls.GridView FleetRentalHistoryGrid;
+
         /// <summary>
         /// BillingPanel control.
         /// </summary>
@@ -88,5 +124,17 @@ namespace CarRental.Web
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Panel BillingPanel;
+
+        protected global::System.Web.UI.WebControls.PlaceHolder BillingReportError;
+
+        protected global::System.Web.UI.WebControls.PlaceHolder BillingReports;
+
+        protected global::System.Web.UI.WebControls.GridView BillingStatusGrid;
+
+        protected global::System.Web.UI.WebControls.GridView BillingMonthlyGrid;
+
+        protected global::System.Web.UI.WebControls.Literal BillingFullUnitCount;
+
+        protected global::System.Web.UI.WebControls.GridView BillingFullUnitGrid;
     }
 }

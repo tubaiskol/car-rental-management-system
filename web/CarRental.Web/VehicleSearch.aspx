@@ -1,17 +1,20 @@
-<%@ Page Title="Find available vehicles" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="VehicleSearch.aspx.cs" Inherits="CarRental.Web.VehicleSearch" %>
+<%@ Page Title="Vehicle Search" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="VehicleSearch.aspx.cs" Inherits="CarRental.Web.VehicleSearch" %>
 <%@ Register TagPrefix="rental" Namespace="CarRental.Web" Assembly="CarRental.Web" %>
 
 <asp:Content ID="BodyContent" ContentPlaceHolderID="MainContent" runat="server">
     <main>
         <asp:PlaceHolder ID="AccessDenied" runat="server" Visible="false">
-            <h1>Access denied</h1>
-            <p>Vehicle search is available to rental agents.</p>
-            <asp:HyperLink runat="server" NavigateUrl="~/">Back to dashboard</asp:HyperLink>
+            <section class="workspace-card access-denied-card" role="alert">
+                <div class="access-denied-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+                <h1>Access Denied</h1>
+                <p>Vehicle search is available to rental agents.</p>
+                <asp:HyperLink runat="server" NavigateUrl="~/" CssClass="btn btn-primary">Back to dashboard</asp:HyperLink>
+            </section>
         </asp:PlaceHolder>
 
         <asp:Panel ID="SearchPanel" runat="server" Visible="false" DefaultButton="SearchButton">
             <header class="workspace-page-heading">
-                <h1>Find available vehicles</h1>
+                <h1>Vehicle Search</h1>
                 <p>Search available fleet vehicles for the requested rental dates.</p>
             </header>
             <section class="workspace-card rental-filter-card" aria-labelledby="search-filters">
@@ -41,6 +44,15 @@
                         <asp:TextBox ID="MaxRateInput" runat="server" TextMode="Number" min="0" max="9999999999.99" step="0.01" CssClass="form-control" />
                     </div>
                     <asp:Button ID="SearchButton" runat="server" Text="Search" CssClass="btn btn-primary" OnClick="SearchButton_Click" />
+                </div>
+                <div class="rental-quick-presets" aria-label="Quick rental date ranges">
+                    <span class="rental-quick-presets-label">Quick ranges:</span>
+                    <asp:Button ID="PresetTomorrowButton" runat="server" Text="Tomorrow (3 days)" CssClass="rental-preset-chip"
+                        CommandName="PresetRange" CommandArgument="tomorrow3" OnCommand="PresetRange_Command" UseSubmitBehavior="false" CausesValidation="false" />
+                    <asp:Button ID="PresetWeekendButton" runat="server" Text="This weekend" CssClass="rental-preset-chip"
+                        CommandName="PresetRange" CommandArgument="weekend" OnCommand="PresetRange_Command" UseSubmitBehavior="false" CausesValidation="false" />
+                    <asp:Button ID="PresetWeekButton" runat="server" Text="Next 7 days" CssClass="rental-preset-chip"
+                        CommandName="PresetRange" CommandArgument="next7" OnCommand="PresetRange_Command" UseSubmitBehavior="false" CausesValidation="false" />
                 </div>
                 <asp:Label ID="SearchError" runat="server" Visible="false" role="alert" tabindex="-1" CssClass="alert admin-alert d-block" />
             </section>
@@ -73,11 +85,19 @@
                                 <article class="workspace-card vehicle-result">
                                     <rental:VehiclePhoto runat="server" Make='<%# Eval("Make") %>' Model='<%# Eval("Model") %>' Category='<%# Eval("CategoryName") %>' />
                                     <div class="vehicle-result-copy">
-                                        <span class="vehicle-plate"><%#: Eval("RegistrationPlate") %></span>
+                                        <div class="vehicle-card-top">
+                                            <span class="vehicle-plate"><%#: Eval("RegistrationPlate") %></span>
+                                            <span class="vehicle-year-pill"><%#: GetVehicleYear((int)Eval("VehicleID")) %></span>
+                                        </div>
                                         <h3><%#: Eval("Make") %> <%#: Eval("Model") %></h3>
-                                        <p><%#: Eval("CategoryName") %></p>
-                                        <div class="vehicle-result-rate"><strong><%#: Eval("DailyRate", "{0:N2}") %></strong> / day</div>
-                                        <p>Estimated total <strong><%#: Eval("BaseRentalEstimate", "{0:N2}") %></strong> · <%#: Eval("BillableDays") %> billable day(s)</p>
+                                        <p class="vehicle-category-line"><%#: Eval("CategoryName") %></p>
+                                        <ul class="vehicle-specs" aria-label="Vehicle specifications">
+                                            <li><%#: GetVehicleTransmission(Eval("CategoryName")) %></li>
+                                            <li><%#: GetVehicleFuel(Eval("CategoryName")) %></li>
+                                            <li><%#: GetVehicleSeats(Eval("CategoryName")) %></li>
+                                        </ul>
+                                        <div class="vehicle-result-rate"><strong>&#8378;<%#: Eval("DailyRate", "{0:N2}") %></strong> / day</div>
+                                        <p>Estimated total <strong>&#8378;<%#: Eval("BaseRentalEstimate", "{0:N2}") %></strong> &middot; <%#: Eval("BillableDays") %> billable day(s)</p>
                                         <asp:HyperLink runat="server" CssClass="btn btn-primary w-100"
                                             NavigateUrl='<%# GetReservationUrl((int)Eval("VehicleID")) %>'>Reserve</asp:HyperLink>
                                     </div>

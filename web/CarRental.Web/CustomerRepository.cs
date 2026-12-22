@@ -17,18 +17,40 @@ namespace CarRental.Web
 
     internal static class CustomerRepository
     {
-        internal static DataTable ReadPage(int pageNumber, int pageSize)
+        internal static DataTable ReadPage(int pageNumber, int pageSize, string searchText = null)
         {
             const string query = @"
 SELECT CustomerID, FirstName, LastName, Email, PhoneNumbers, LicenseNumber, COUNT_BIG(*) OVER () AS TotalCount
 FROM dbo.vw_CustomerDirectory
+WHERE (@SearchLike IS NULL
+       OR CONCAT(FirstName, N' ', LastName) LIKE @SearchLike ESCAPE N'\'
+       OR Email LIKE @SearchLike ESCAPE N'\'
+       OR COALESCE(PhoneNumbers, N'') LIKE @SearchLike ESCAPE N'\'
+       OR COALESCE(LicenseNumber, N'') LIKE @SearchLike ESCAPE N'\'
+       OR (@ExactId IS NOT NULL AND CustomerID = @ExactId))
 ORDER BY CustomerID DESC
 OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;";
+
+            var trimmed = string.IsNullOrWhiteSpace(searchText) ? null : searchText.Trim();
+            string likePattern = null;
+            int? exactId = null;
+            if (trimmed != null)
+            {
+                var escaped = trimmed.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_").Replace("[", @"\[");
+                likePattern = "%" + escaped + "%";
+                var idCandidate = trimmed.StartsWith("#", StringComparison.Ordinal) ? trimmed.Substring(1) : trimmed;
+                if (int.TryParse(idCandidate, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var parsedId) && parsedId > 0)
+                {
+                    exactId = parsedId;
+                }
+            }
 
             using (var connection = DBConnection.CreateConnection())
             using (var command = new SqlCommand(query, connection))
             using (var adapter = new SqlDataAdapter(command))
             {
+                command.Parameters.Add("@SearchLike", SqlDbType.NVarChar, 260).Value = (object)likePattern ?? DBNull.Value;
+                command.Parameters.Add("@ExactId", SqlDbType.Int).Value = (object)exactId ?? DBNull.Value;
                 command.Parameters.Add("@Offset", SqlDbType.BigInt).Value = (long)(pageNumber - 1) * pageSize;
                 command.Parameters.Add("@PageSize", SqlDbType.Int).Value = pageSize;
                 var customers = new DataTable();
@@ -40,7 +62,14 @@ OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;";
         internal static DataTable ReadChoices()
         {
             const string query = @"
-SELECT CustomerID, CONCAT(FirstName, N' ', LastName, N' (#', CustomerID, N')') AS DisplayName
+SELECT CustomerID,
+       CONCAT(FirstName, N' ', LastName,
+              CASE
+                  WHEN LicenseNumber IS NULL OR IssueDate IS NULL OR ExpiryDate IS NULL THEN N' [Missing license]'
+                  WHEN ExpiryDate < CONVERT(DATE, SYSDATETIME()) THEN N' [Expired license]'
+                  WHEN IssueDate > CONVERT(DATE, SYSDATETIME()) THEN N' [Not yet valid]'
+                  ELSE N''
+              END) AS DisplayName
 FROM dbo.vw_CustomerDirectory
 ORDER BY LastName, FirstName, CustomerID;";
 

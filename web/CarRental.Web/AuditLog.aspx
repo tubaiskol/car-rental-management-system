@@ -1,11 +1,14 @@
-<%@ Page Title="Audit log" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="AuditLog.aspx.cs" Inherits="CarRental.Web.AuditLog" %>
+<%@ Page Title="Audit Log" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="AuditLog.aspx.cs" Inherits="CarRental.Web.AuditLog" %>
 
 <asp:Content ID="BodyContent" ContentPlaceHolderID="MainContent" runat="server">
     <main>
         <asp:PlaceHolder ID="AccessDenied" runat="server" Visible="false">
-            <h1>Access denied</h1>
-            <p>The audit log is available to branch administrators.</p>
-            <asp:HyperLink runat="server" NavigateUrl="~/">Back to dashboard</asp:HyperLink>
+            <section class="workspace-card access-denied-card" role="alert">
+                <div class="access-denied-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+                <h1>Access Denied</h1>
+                <p>The audit log is available to branch administrators.</p>
+                <asp:HyperLink runat="server" NavigateUrl="~/" CssClass="btn btn-primary">Back to dashboard</asp:HyperLink>
+            </section>
         </asp:PlaceHolder>
 
         <asp:Panel ID="AuditPanel" runat="server" Visible="false" DefaultButton="ApplyFiltersButton">
@@ -58,7 +61,9 @@
                             <HeaderStyle CssClass="table-light" />
                             <RowStyle CssClass="audit-entry" />
                             <Columns>
-                                <asp:BoundField DataField="ChangedAt" HeaderText="Timestamp" DataFormatString="{0:yyyy-MM-dd HH:mm:ss.fff}" ItemStyle-CssClass="audit-timestamp" />
+                                <asp:TemplateField HeaderText="Timestamp" ItemStyle-CssClass="audit-timestamp">
+                                    <ItemTemplate><%#: FormatTimestamp(Eval("ChangedAt")) %></ItemTemplate>
+                                </asp:TemplateField>
                                 <asp:BoundField DataField="TableName" HeaderText="Table name" ItemStyle-CssClass="audit-table-name" />
                                 <asp:TemplateField HeaderText="Action" ItemStyle-CssClass="audit-action">
                                     <ItemTemplate>

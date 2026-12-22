@@ -29,6 +29,12 @@ namespace CarRental.Web
 
         protected global::System.Web.UI.WebControls.Button SearchButton;
 
+        protected global::System.Web.UI.WebControls.Button PresetTomorrowButton;
+
+        protected global::System.Web.UI.WebControls.Button PresetWeekendButton;
+
+        protected global::System.Web.UI.WebControls.Button PresetWeekButton;
+
         protected global::System.Web.UI.WebControls.Label SearchError;
 
         protected global::System.Web.UI.WebControls.Panel ResultsPanel;

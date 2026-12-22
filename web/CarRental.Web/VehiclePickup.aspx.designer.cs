@@ -17,17 +17,41 @@ namespace CarRental.Web
 
         protected global::System.Web.UI.WebControls.PlaceHolder SuccessPanel;
 
+        protected global::System.Web.UI.WebControls.Literal SuccessHeading;
+
         protected global::System.Web.UI.WebControls.Literal SuccessMessage;
 
         protected global::System.Web.UI.WebControls.PlaceHolder RollbackPanel;
 
+        protected global::System.Web.UI.WebControls.Literal RollbackHeading;
+
         protected global::System.Web.UI.WebControls.Literal RollbackReason;
+
+        protected global::System.Web.UI.WebControls.Literal RollbackDetail;
 
         protected global::System.Web.UI.WebControls.Label ErrorMessage;
 
         protected global::System.Web.UI.WebControls.PlaceHolder QueuePanel;
 
+        protected global::System.Web.UI.WebControls.TextBox QueueSearchInput;
+
+        protected global::System.Web.UI.WebControls.Button QueueSearchButton;
+
+        protected global::System.Web.UI.WebControls.HyperLink ClearQueueSearchLink;
+
+        protected global::System.Web.UI.WebControls.HyperLink AllBucketLink;
+
+        protected global::System.Web.UI.WebControls.HyperLink OverdueBucketLink;
+
+        protected global::System.Web.UI.WebControls.HyperLink TodayBucketLink;
+
+        protected global::System.Web.UI.WebControls.HyperLink UpcomingBucketLink;
+
         protected global::System.Web.UI.WebControls.GridView PickupQueueGrid;
+
+        protected global::CarRental.Web.RentalPagerBar QueuePager;
+
+        protected global::System.Web.UI.WebControls.Button BatchCancelConfirmButton;
 
         protected global::System.Web.UI.WebControls.Panel FormPanel;
 
@@ -43,6 +67,12 @@ namespace CarRental.Web
 
         protected global::System.Web.UI.WebControls.Literal RecordedOdometer;
 
+        protected global::System.Web.UI.WebControls.Literal SelectedLicenseStatus;
+
+        protected global::System.Web.UI.WebControls.Literal SelectedLicenseDetail;
+
+        protected global::System.Web.UI.WebControls.HyperLink UpdateLicenseLink;
+
         protected global::System.Web.UI.WebControls.TextBox OdometerInput;
 
         protected global::System.Web.UI.WebControls.TextBox FuelInput;
@@ -53,8 +83,6 @@ namespace CarRental.Web
 
         protected global::System.Web.UI.WebControls.Button PickupButton;
 
-        protected global::System.Web.UI.WebControls.DropDownList QueuePageSize;
-        protected global::System.Web.UI.WebControls.Literal QueueRange;
-        protected global::CarRental.Web.RentalPageNumbers QueuePages;
+        protected global::System.Web.UI.WebControls.HyperLink BackToQueueLink;
     }
 }

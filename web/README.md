@@ -36,7 +36,7 @@ Keep machine-specific credentials and demo account passwords out of source contr
 | Role | Screens |
 | --- | --- |
 | **Branch Administrator** | Dashboard (`Default.aspx`), Vehicle Categories (`VehicleCategories.aspx`), Pricing Plans (`PricingPlans.aspx`), Audit Log (`AuditLog.aspx`) |
-| **Rental Agent** | Vehicle Search (`VehicleSearch.aspx`), Customers (`Customers.aspx`), Create Reservation (`CreateReservation.aspx`), Vehicle Pickup (`VehiclePickup.aspx`), Vehicle Return (`VehicleReturn.aspx`) |
-| **Fleet Staff** | Fleet Vehicles (`FleetVehicles.aspx`) |
-| **Billing Staff** | Issue Invoice (`IssueInvoice.aspx`), Record Payment (`RecordPayment.aspx`) |
+| **Rental Agent** | Dashboard (`Default.aspx`), Vehicle Search (`VehicleSearch.aspx`), Customers (`Customers.aspx`), Create Reservation (`CreateReservation.aspx`), Vehicle Pickup & Batch Cancel (`VehiclePickup.aspx`), Vehicle Return (`VehicleReturn.aspx`) |
+| **Fleet Staff** | Dashboard (`Default.aspx`), Fleet Vehicles (`FleetVehicles.aspx`), Vehicle Maintenance (`VehicleMaintenance.aspx`) |
+| **Billing Staff** | Dashboard (`Default.aspx`), Issue Invoice (`IssueInvoice.aspx`), Record Payment (`RecordPayment.aspx`) |
 | **All signed-in roles** | Sign In (`Login.aspx`), Dashboard (`Default.aspx`), About (`About.aspx`), Workspace Help (`Contact.aspx`) |

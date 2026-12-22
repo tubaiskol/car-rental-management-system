@@ -179,6 +179,7 @@
     <Content Include="Content\Images\car_done_logo.png" />
     <Content Include="Content\Images\logo-dark.jpeg" />
     <Content Include="Content\Images\favicon.jpeg" />
+    <Content Include="Content\Images\favicon.png" />
     <Content Include="Content\Images\login_page_background.jpeg" />
     <Content Include="Content\Images\branch_administrator_photo.jpeg" />
     <Content Include="Content\Images\rental_agent_photo.jpeg" />
@@ -193,6 +194,38 @@
     <Content Include="Content\Images\category_sedan_photo.jpeg" />
     <Content Include="Content\Images\category_suv_photo.jpeg" />
     <Content Include="Content\Images\category_wagon_photo.jpeg" />
+    <Content Include="Content\Images\bmw_3_series.jpeg" />
+    <Content Include="Content\Images\bmw_7_series.jpeg" />
+    <Content Include="Content\Images\bmw_x3.jpeg" />
+    <Content Include="Content\Images\byd_dolphin.jpeg" />
+    <Content Include="Content\Images\dacia_duster.jpeg" />
+    <Content Include="Content\Images\fiat_ducato.jpeg" />
+    <Content Include="Content\Images\ford_explorer.jpeg" />
+    <Content Include="Content\Images\ford_focus.jpeg" />
+    <Content Include="Content\Images\ford_tourneo_custom.jpeg" />
+    <Content Include="Content\Images\ford_transit.jpeg" />
+    <Content Include="Content\Images\hyundai_i10.jpeg" />
+    <Content Include="Content\Images\hyundai_i20.jpeg" />
+    <Content Include="Content\Images\kia_picanto.jpeg" />
+    <Content Include="Content\Images\mercedes_benz_c_class.jpeg" />
+    <Content Include="Content\Images\mercedes_benz_glc.jpeg" />
+    <Content Include="Content\Images\mercedes_benz_s_class.jpeg" />
+    <Content Include="Content\Images\mg_mg4.jpeg" />
+    <Content Include="Content\Images\nissan_qashqai.jpeg" />
+    <Content Include="Content\Images\opel_corsa.jpeg" />
+    <Content Include="Content\Images\peugeot_5008.jpeg" />
+    <Content Include="Content\Images\peugeot_508.jpeg" />
+    <Content Include="Content\Images\renault_clio.jpeg" />
+    <Content Include="Content\Images\renault_trafic_passenger.jpeg" />
+    <Content Include="Content\Images\seat_leon.jpeg" />
+    <Content Include="Content\Images\skoda_kodiaq.jpeg" />
+    <Content Include="Content\Images\skoda_octavia_combi.jpeg" />
+    <Content Include="Content\Images\skoda_superb.jpeg" />
+    <Content Include="Content\Images\toyota_camry.jpeg" />
+    <Content Include="Content\Images\toyota_land_cruiser.jpeg" />
+    <Content Include="Content\Images\volkswagen_golf.jpeg" />
+    <Content Include="Content\Images\volkswagen_passat.jpeg" />
+    <Content Include="Content\Images\volkswagen_passat_variant.jpeg" />
     <Content Include="Default.aspx" />
     <Content Include="FleetVehicles.aspx" />
     <Content Include="favicon.ico" />
@@ -202,6 +235,7 @@
     <Content Include="PricingPlans.aspx" />
     <Content Include="RecordPayment.aspx" />
     <Content Include="VehicleCategories.aspx" />
+    <Content Include="VehicleMaintenance.aspx" />
     <Content Include="VehiclePickup.aspx" />
     <Content Include="VehicleReturn.aspx" />
     <Content Include="VehicleSearch.aspx" />
@@ -342,6 +376,7 @@
     <Compile Include="Login.aspx.designer.cs">
       <DependentUpon>Login.aspx</DependentUpon>
     </Compile>
+    <Compile Include="MaintenanceRepository.cs" />
     <Compile Include="PricingPlanRepository.cs" />
     <Compile Include="PricingPlans.aspx.cs">
       <DependentUpon>PricingPlans.aspx</DependentUpon>
@@ -384,6 +419,13 @@
       <DependentUpon>VehicleCategories.aspx</DependentUpon>
     </Compile>
     <Compile Include="VehicleCategoryRepository.cs" />
+    <Compile Include="VehicleMaintenance.aspx.cs">
+      <DependentUpon>VehicleMaintenance.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="VehicleMaintenance.aspx.designer.cs">
+      <DependentUpon>VehicleMaintenance.aspx</DependentUpon>
+    </Compile>
     <Compile Include="VehiclePickup.aspx.cs">
       <DependentUpon>VehiclePickup.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>

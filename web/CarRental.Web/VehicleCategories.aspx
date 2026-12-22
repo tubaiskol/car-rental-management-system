@@ -1,11 +1,14 @@
-<%@ Page Title="Vehicle categories" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="VehicleCategories.aspx.cs" Inherits="CarRental.Web.VehicleCategories" %>
+<%@ Page Title="Vehicle Categories" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="VehicleCategories.aspx.cs" Inherits="CarRental.Web.VehicleCategories" %>
 
 <asp:Content ID="BodyContent" ContentPlaceHolderID="MainContent" runat="server">
     <main>
         <asp:PlaceHolder ID="AccessDenied" runat="server" Visible="false">
-            <h1>Access denied</h1>
-            <p>Vehicle category management is available to branch administrators.</p>
-            <asp:HyperLink runat="server" NavigateUrl="~/">Back to dashboard</asp:HyperLink>
+            <section class="workspace-card access-denied-card" role="alert">
+                <div class="access-denied-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+                <h1>Access Denied</h1>
+                <p>Vehicle category management is available to branch administrators.</p>
+                <asp:HyperLink runat="server" NavigateUrl="~/" CssClass="btn btn-primary">Back to dashboard</asp:HyperLink>
+            </section>
         </asp:PlaceHolder>
 
         <asp:PlaceHolder ID="CategoryContent" runat="server" Visible="false">
@@ -44,10 +47,16 @@
                                     <asp:TemplateField HeaderText="Actions" HeaderStyle-CssClass="admin-action-heading">
                                         <ItemTemplate>
                                             <div class="admin-row-actions">
-                                                <asp:HyperLink runat="server" CssClass="btn btn-sm btn-outline-secondary"
-                                                    NavigateUrl='<%# Eval("VehicleCategoryID", "~/VehicleCategories?id={0}#category-editor") %>' Text="Edit" />
-                                                <asp:HyperLink runat="server" CssClass="btn btn-sm btn-outline-danger"
-                                                    NavigateUrl='<%# Eval("VehicleCategoryID", "~/VehicleCategories?id={0}&mode=delete#category-editor") %>' Text="Delete" />
+                                                <asp:HyperLink runat="server" CssClass="btn btn-sm btn-outline-secondary admin-icon-btn"
+                                                    NavigateUrl='<%# Eval("VehicleCategoryID", "~/VehicleCategories?id={0}#category-editor") %>'
+                                                    ToolTip="Edit category" aria-label='<%# "Edit " + Eval("CategoryName") %>'>
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+                                                </asp:HyperLink>
+                                                <asp:HyperLink runat="server" CssClass="btn btn-sm btn-outline-danger admin-icon-btn"
+                                                    NavigateUrl='<%# Eval("VehicleCategoryID", "~/VehicleCategories?id={0}&mode=delete#category-editor") %>'
+                                                    ToolTip="Delete category" aria-label='<%# "Delete " + Eval("CategoryName") %>'>
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                                                </asp:HyperLink>
                                             </div>
                                         </ItemTemplate>
                                     </asp:TemplateField>
@@ -74,7 +83,7 @@
 
                         <asp:PlaceHolder ID="DeletePanel" runat="server" Visible="false">
                             <h2>Delete category?</h2>
-                            <p class="admin-confirm-copy">Delete <strong><asp:Literal ID="CategoryToDelete" runat="server" Mode="Encode" /></strong>?</p>
+                            <p class="admin-confirm-copy">Are you sure you want to delete <strong><asp:Literal ID="CategoryToDelete" runat="server" Mode="Encode" /></strong>? This action cannot be undone.</p>
                             <div class="admin-form-actions">
                                 <asp:Button ID="ConfirmDeleteButton" runat="server" Text="Confirm deletion" CssClass="btn btn-danger" OnClick="ConfirmDeleteButton_Click" />
                                 <asp:HyperLink ID="CancelDeleteLink" runat="server" CssClass="btn btn-outline-secondary">Cancel</asp:HyperLink>

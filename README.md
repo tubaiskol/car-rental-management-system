@@ -1,6 +1,6 @@
 # Car Rental Management System (CarDone)
 
-A SQL Server database and role-based ASP.NET Web Forms application (**CarDone**) for managing vehicle rentals, fleet operations, billing, payments, and branch reporting. It covers the full rental lifecycle from availability search and reservations through vehicle pickup, return inspections, invoicing, settlement, and audit logging.
+A SQL Server database and role-based ASP.NET Web Forms application (**CarDone**) for managing vehicle rentals, fleet maintenance, billing, payments, and branch analytics. It covers the full rental lifecycle from availability search and reservations through vehicle pickup, atomic batch cancellation, return inspections, invoicing, settlement, and audit logging.
 
 ## Repository structure
 
@@ -9,50 +9,98 @@ A SQL Server database and role-based ASP.NET Web Forms application (**CarDone**)
 | [`db/`](db/) | SQL Server schema, fictional seed data, functions, views, stored procedures, triggers, indexes, security roles, and tests |
 | [`db/docs/`](db/docs/) | Conceptual EER model, relational schema, and business rules |
 | [`web/`](web/) | ASP.NET Web Forms (.NET Framework 4.8) + ADO.NET role-based web application (`CarRental.Web`) |
-| [`docs/images/`](docs/images/) | UI design preview images for key application screens |
+| [`docs/images/`](docs/images/) | Live application screenshots across all four employee roles |
 
 ## Key features
 
 ### Database (`db/`)
 - Vehicle availability with a 30-minute preparation interval between bookings, category pricing periods, and maintenance windows
-- Transactional reservation, pickup, return, invoice, and payment stored procedures with explicit isolation levels and rollback handling
-- Rental inspections, odometer validation triggers, damage reports, and soft-delete vehicle retirement
-- Reporting views for monthly revenue, rental history, maintenance expenses, indexed revenue summary, relational division, and recursive employee hierarchy
+- Transactional stored procedures for customer management, reservations, atomic batch cancellation, pickups, returns, maintenance visits, invoicing, and payments with explicit isolation levels and rollback handling
+- Rental inspections, odometer validation triggers, damage reports, derived invoice totals, and soft-delete vehicle retirement
+- Reporting views for monthly revenue, vehicle rental history & turnaround, maintenance expenses, indexed per-vehicle revenue, relational-division full-breakdown invoices, fleet schedules, monthly reservation statuses, and recursive employee hierarchy
 - Least-privilege database roles with permission tests and an `AuditLog` trigger for customer updates and deletions
 
 ### Web application (`web/`)
-- **Stack:** C#, ASP.NET Web Forms (.NET Framework 4.8), ADO.NET (`System.Data.SqlClient`), SQL Server (no ORM)
-- **Database object access:** All writes execute stored procedures (`usp_*`); all queues, directories, previews, reports, and dashboards read through SQL Server views (`vw_*`) and table-valued functions (`fn_*`) using parameterized commands
-- **Role-based authentication & authorization:** Salted PBKDF2 password verification (`Microsoft.AspNetCore.Identity.PasswordHasher`), Forms Authentication over HTTPS, role-filtered navigation sidebar, and server-side HTTP `403` guards across four roles:
-  - **Branch Administrator:** Executive dashboard (4 reporting views including recursive employee hierarchy), Vehicle Categories CRUD, Pricing Plans CRUD, and filterable Audit Log
-  - **Rental Agent:** Parameterized paged Vehicle Search, Customers CRUD, Create Reservation, Vehicle Pickup, and Vehicle Return
-  - **Fleet Staff:** Fleet Vehicles CRUD with status badges and inline retirement confirmation
-  - **Billing Staff:** Issue Invoice (with live breakdown preview) and Record Payment (cash change calculator and simulated card authorization)
-- **Transactional UI feedback:** Dedicated confirmation and rollback notices translating SQL constraint, trigger, and procedure errors into clear user messages
+- **Stack:** C#, ASP.NET Web Forms (.NET Framework 4.8), ADO.NET (`System.Data.SqlClient`), SQL Server — no ORM and zero external charting or date-picker libraries
+- **Full database-object architecture:** Every write executes a SQL Server stored procedure (`usp_*`); every directory, queue, preview, report, and dashboard reads exclusively through SQL Server views (`vw_*`) and table-valued functions (`fn_*`) using parameterized commands
+- **Role-based authentication & authorization:** Salted PBKDF2 password verification (`Microsoft.AspNetCore.Identity.PasswordHasher`), Forms Authentication over HTTPS, role-filtered navigation sidebar, navbar quick search, CSRF protection (`ViewStateUserKey`), and server-side HTTP `403` guards across four roles:
+  - **Branch Administrator:** Executive dashboard (monthly revenue bar chart, maintenance expense trend, interactive employee hierarchy tree, reservation statuses donut, top revenue vehicles), Vehicle Categories CRUD, Pricing Plans CRUD, and filterable Audit Log
+  - **Rental Agent:** Rental desk KPI strip & 4-panel analytics dashboard, instant-load Vehicle Search with quick date presets and real fleet photos, Customers CRUD, Create Reservation with live quote & service selector, Vehicle Pickup with license readiness badges & atomic batch cancellation, and Vehicle Return
+  - **Fleet Staff:** Fleet status & maintenance analytics dashboard with recent vehicle rental turnaround history, Fleet Vehicles CRUD with category selector and soft-delete retirement, and Vehicle Maintenance CRUD (schedule, update, complete, and delete service visits)
+  - **Billing Staff:** Settlement status & monthly collections analytics dashboard with full-breakdown invoices, Issue Invoice with live line-item preview, and Record Payment with live cash change calculator and simulated card authorization
+- **Consistent UX & transactional feedback:** Unified English date/time pickers and formatting across all screens, server-side search and pagination on all directories/queues, and dedicated confirmation and rollback notices translating SQL constraint, trigger, and procedure errors into clear messages
 
-## UI Previews
-
-> Visual layout previews of the CarDone workspace screens (UI design mockups).
+## Application Screenshots
 
 ### Sign In
-![CarDone Sign In](docs/images/login.jpeg)
+Full-bleed fleet backdrop with translucent employee sign-in card and password visibility toggle.
 
-### Branch Administrator Dashboard
-![CarDone Branch Administrator Dashboard](docs/images/dashboard.jpeg)
+![CarDone Sign In](docs/images/login.jpg)
 
-### Vehicle Search (Rental Agent)
-![CarDone Vehicle Search](docs/images/vehicle-search.jpeg)
+---
 
-### Fleet Vehicles (Fleet Staff)
-![CarDone Fleet Vehicles](docs/images/fleet-vehicles.jpeg)
+### Branch Administrator
 
-### Issue Invoice & Record Payment (Billing Staff)
-![CarDone Issue Invoice](docs/images/issue-invoice.jpeg)
+#### Branch Overview Dashboard
+Monthly revenue, maintenance expenses, searchable employee hierarchy tree with role scopes, reservation status breakdown, and top revenue vehicles.
 
-![CarDone Record Payment](docs/images/record-payment.jpeg)
+![Branch Administrator Dashboard](docs/images/admin-dashboard.png)
 
-### Audit Log (Branch Administrator)
-![CarDone Audit Log](docs/images/audit-log.jpeg)
+#### Vehicle Categories
+Representative fleet photography per category with create, edit, and safeguarded delete actions.
+
+![Vehicle Categories](docs/images/vehicle-categories.jpg)
+
+---
+
+### Rental Agent
+
+#### Rental Desk Dashboard & Analytics
+Actionable KPI strip (pending pickups, overdue pickups, open rentals, valid licenses) paired with pipeline, category demand, monthly booking activity, and customer license readiness charts.
+
+![Rental Agent Dashboard](docs/images/rental-dashboard.jpg)
+
+![Rental Desk Analytics Charts](docs/images/rental-analytics.png)
+
+#### Vehicle Search
+Pre-loaded availability window with quick date-range presets, custom English date/time pickers, category/rate filters, real vehicle photography, and live daily & trip estimates.
+
+![Vehicle Search](docs/images/vehicle-search.jpg)
+
+#### Vehicle Pickup & Atomic Batch Cancellation
+5-step rental workflow bar, Overdue/Today/Upcoming tabs, server-wide search, driver's license validity badges, and checkbox selection for atomic batch cancellation.
+
+![Vehicle Pickup](docs/images/vehicle-pickup.png)
+
+---
+
+### Fleet Staff
+
+#### Fleet Vehicles
+Server-searchable vehicle register with real model photos, operational status badges, category dropdown, and inline retirement workflow.
+
+![Fleet Vehicles](docs/images/fleet-vehicles.jpg)
+
+#### Vehicle Maintenance
+Schedule, filter, update, complete, and delete fleet service visits backed by maintenance views and transactional procedures.
+
+![Vehicle Maintenance](docs/images/vehicle-maintenance.png)
+
+---
+
+### Billing Staff
+
+#### Billing Dashboard
+Settlement status breakdown, monthly collections bar chart, and relational-division full-breakdown invoices combining daily rental, optional services, and refueling charges.
+
+![Billing Staff Dashboard](docs/images/billing-dashboard.png)
+
+#### Record Payment
+Unpaid invoices queue with selected invoice summary, fixed full-payment enforcement, live cash change calculation, and simulated card mode.
+
+![Record Payment](docs/images/record-payment.png)
+
+---
 
 ## Run locally
 

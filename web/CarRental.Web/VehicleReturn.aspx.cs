@@ -94,11 +94,15 @@ namespace CarRental.Web
                     RentalHeading.Text = "Rental #" + rentalId.ToString(CultureInfo.CurrentCulture);
                     CustomerName.Text = rental.Field<string>("CustomerName");
                     RegistrationPlate.Text = rental.Field<string>("RegistrationPlate");
-                    ActualPickup.Text = rental.Field<DateTime>("ActualPickupAt").ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
-                    PlannedReturn.Text = rental.Field<DateTime>("PlannedReturnAt").ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
-                    PickupOdometer.Text = rental.Field<int?>("PickupOdometerKm")?.ToString("N0", CultureInfo.CurrentCulture) ?? "Unavailable";
+                    ActualPickup.Text = rental.Field<DateTime>("ActualPickupAt").ToString("dd MMM yyyy, HH:mm", CultureInfo.InvariantCulture);
+                    PlannedReturn.Text = rental.Field<DateTime>("PlannedReturnAt").ToString("dd MMM yyyy, HH:mm", CultureInfo.InvariantCulture);
+                    var pickupOdometerKm = rental.Field<int?>("PickupOdometerKm");
+                    PickupOdometer.Text = pickupOdometerKm?.ToString("N0", CultureInfo.CurrentCulture) ?? "Unavailable";
                     _pickupFuelPercent = rental.Field<decimal?>("PickupFuelLevelPercent");
                     PickupFuel.Text = _pickupFuelPercent?.ToString("N2", CultureInfo.CurrentCulture) ?? "Unavailable";
+                    FormPanel.Attributes["data-pickup-odometer"] = pickupOdometerKm?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+                    FormPanel.Attributes["data-pickup-fuel"] = _pickupFuelPercent?.ToString("0.00", CultureInfo.InvariantCulture) ?? string.Empty;
+                    FormPanel.Attributes["data-return-culture"] = CultureInfo.CurrentCulture.Name;
                 }
 
                 FormPanel.Visible = true;
@@ -192,8 +196,8 @@ namespace CarRental.Web
 
                 decimal fuelDifference = _pickupFuelPercent.HasValue ? fuelPercent - _pickupFuelPercent.Value : -receipt.FuelShortfall;
                 var message = string.Format(CultureInfo.CurrentCulture,
-                    "Rental #{0} closed at {1:yyyy-MM-dd HH:mm:ss}. Distance {2:N0} km. Fuel difference (return minus pickup): {3:+0.00;-0.00;0.00} percentage points.",
-                    _rentalId.Value, receipt.ReturnedAt, receipt.DistanceKm, fuelDifference);
+                    "Rental #{0} closed at {1}. Distance {2:N0} km. Fuel difference (return minus pickup): {3:+0.00;-0.00;0.00} percentage points.",
+                    _rentalId.Value, receipt.ReturnedAt.ToString("dd MMM yyyy, HH:mm", invariant), receipt.DistanceKm, fuelDifference);
                 if (receipt.DamageReportId.HasValue)
                 {
                     message += " Damage report #" + receipt.DamageReportId.Value.ToString(CultureInfo.CurrentCulture) + " saved.";
@@ -222,6 +226,11 @@ namespace CarRental.Web
         protected bool IsQueueSelection(int id)
         {
             return _rentalId == id;
+        }
+
+        protected static string FormatDateTime(object value)
+        {
+            return value is DateTime dt ? dt.ToString("dd MMM yyyy, HH:mm", CultureInfo.InvariantCulture) : string.Empty;
         }
 
         protected string QueueSelectionUrl(int id)

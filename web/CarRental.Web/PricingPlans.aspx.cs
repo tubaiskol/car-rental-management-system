@@ -82,7 +82,7 @@ namespace CarRental.Web
                 var planUrl = "~/PricingPlans?id=" + planId.ToString(CultureInfo.InvariantCulture);
                 if (mode == "delete")
                 {
-                    PlanToDelete.Text = string.Format(CultureInfo.InvariantCulture, "plan #{0} for {1} starting {2:yyyy-MM-dd}",
+                    PlanToDelete.Text = string.Format(CultureInfo.InvariantCulture, "plan #{0} for {1} starting {2:dd MMM yyyy}",
                         planId, _existingPlan.CategoryName, _existingPlan.StartDate);
                     CancelDeleteLink.NavigateUrl = planUrl + "#pricing-editor";
                     DeletePanel.Visible = true;
@@ -97,6 +97,11 @@ namespace CarRental.Web
                 System.Diagnostics.Trace.TraceError("Could not read the pricing plan directory. {0}", exception);
                 ShowError("The pricing plan directory could not be loaded. Please try again.");
             }
+        }
+
+        protected static string FormatDate(object value)
+        {
+            return value is DateTime dt ? dt.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) : string.Empty;
         }
 
         protected void SaveButton_Click(object sender, EventArgs e)

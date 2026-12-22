@@ -4,6 +4,7 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
 using System.Linq;
+using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 
@@ -11,14 +12,17 @@ namespace CarRental.Web
 {
     public partial class Customers : Page
     {
-        private const int PageSize = 25;
         private const string ViewStateSessionKey = "Customers.ViewStateKey";
         private const string StatusSessionKey = "Customers.Status";
 
         private int? _customerId;
         private CustomerDetails _existingCustomer;
+        private int _pageNumber = 1;
+        private int _pageSize = 25;
+        private string _searchQuery = string.Empty;
 
         private bool CanManageCustomers => Request.IsAuthenticated && User.IsInRole("RENTAL_AGENT");
+        protected bool HasOpenPanel => EditorPanel.Visible || DeletePanel.Visible;
 
         protected override void OnInit(EventArgs e)
         {
@@ -59,13 +63,41 @@ namespace CarRental.Web
 
             var mode = Request.QueryString["mode"];
             var customerIdText = Request.QueryString["id"];
+            _pageNumber = RentalPage.ReadNumber(Request.QueryString["page"]);
+            _pageSize = RentalPage.ReadPageSize(Request.QueryString["pageSize"]);
+            _searchQuery = (Request.QueryString["q"] ?? string.Empty).Trim();
+            if (_searchQuery.Length > 100)
+            {
+                _searchQuery = _searchQuery.Substring(0, 100);
+            }
+
+            if (!IsPostBack)
+            {
+                SearchInput.Text = _searchQuery;
+            }
+
+            ClearSearchLink.Visible = _searchQuery.Length > 0;
+            ClearSearchLink.NavigateUrl = BuildListUrl(1, _pageSize, string.Empty);
+            AddCustomerLink.NavigateUrl = BuildListUrl(_pageNumber, _pageSize, _searchQuery) + "&mode=new#customer-editor";
+            CancelEditLink.NavigateUrl = BuildListUrl(_pageNumber, _pageSize, _searchQuery);
+
             try
             {
                 LoadList();
+                if (Response.IsRequestBeingRedirected)
+                {
+                    return;
+                }
+
                 if (customerIdText == null)
                 {
-                    EditorHeading.Text = "Add customer";
-                    EditorPanel.Visible = true;
+                    if (mode == "new")
+                    {
+                        EditorHeading.Text = "Add customer";
+                        DeleteSection.Visible = false;
+                        EditorPanel.Visible = true;
+                    }
+
                     return;
                 }
 
@@ -84,11 +116,11 @@ namespace CarRental.Web
                 }
 
                 _customerId = customerId;
+                var customerDisplay = FormatCustomerLabel(_existingCustomer, customerId);
                 var customerUrl = GetCustomerUrl(customerId);
                 if (mode == "delete")
                 {
-                    DeleteCustomerName.Text = string.Format(CultureInfo.CurrentCulture, "{0} {1} (#{2})",
-                        _existingCustomer.FirstName, _existingCustomer.LastName, customerId);
+                    DeleteCustomerName.Text = customerDisplay;
                     CancelDeleteLink.NavigateUrl = customerUrl;
                     DeletePanel.Visible = true;
                     return;
@@ -96,7 +128,8 @@ namespace CarRental.Web
 
                 EditorHeading.Text = "Edit customer #" + customerId.ToString(CultureInfo.CurrentCulture);
                 DeleteLink.NavigateUrl = GetCustomerUrl(customerId, true);
-                DeleteLink.Visible = true;
+                ModalDeleteCustomerName.Text = customerDisplay;
+                DeleteSection.Visible = true;
                 if (!IsPostBack)
                 {
                     PopulateEditor(_existingCustomer);
@@ -109,6 +142,23 @@ namespace CarRental.Web
                 System.Diagnostics.Trace.TraceError("Could not read the customer directory. {0}", exception);
                 ShowError("The customer directory could not be loaded. Please try again.");
             }
+        }
+
+        protected void SearchButton_Click(object sender, EventArgs e)
+        {
+            if (!CanManageCustomers)
+            {
+                return;
+            }
+
+            var term = SearchInput.Text.Trim();
+            if (term.Length > 100)
+            {
+                term = term.Substring(0, 100);
+            }
+
+            Response.Redirect(ResolveUrl(BuildListUrl(1, _pageSize, term)), false);
+            Context.ApplicationInstance.CompleteRequest();
         }
 
         protected void SaveButton_Click(object sender, EventArgs e)
@@ -125,7 +175,7 @@ namespace CarRental.Web
 
         protected void ConfirmDeleteButton_Click(object sender, EventArgs e)
         {
-            if (CanManageCustomers && DeletePanel.Visible && _customerId.HasValue)
+            if (CanManageCustomers && _customerId.HasValue && (DeletePanel.Visible || (EditorPanel.Visible && DeleteSection.Visible)))
             {
                 SaveCustomer("DELETE", null, "Customer #{0} deleted.");
             }
@@ -133,20 +183,37 @@ namespace CarRental.Web
 
         protected string GetCustomerUrl(int customerId, bool delete = false)
         {
-            int page = RentalPage.ReadNumber(Request.QueryString["page"]);
-            return RentalPage.Url("Customers", page) + "&id=" + customerId.ToString(CultureInfo.InvariantCulture)
+            return BuildListUrl(_pageNumber, _pageSize, _searchQuery) + "&id=" + customerId.ToString(CultureInfo.InvariantCulture)
                 + (delete ? "&mode=delete" : string.Empty) + "#customer-editor";
+        }
+
+        private static string BuildListUrl(int page, int pageSize, string search)
+        {
+            var baseUrl = RentalPage.Url("Customers", page, pageSize);
+            return string.IsNullOrWhiteSpace(search)
+                ? baseUrl
+                : baseUrl + "&q=" + HttpUtility.UrlEncode(search.Trim());
+        }
+
+        private static string FormatCustomerLabel(CustomerDetails customer, int customerId)
+        {
+            if (customer == null)
+            {
+                return "this customer";
+            }
+
+            return string.Format(CultureInfo.CurrentCulture, "{0} {1}",
+                customer.FirstName, customer.LastName);
         }
 
         private void LoadList()
         {
-            int pageNumber = RentalPage.ReadNumber(Request.QueryString["page"]);
-
-            using (var customers = CustomerRepository.ReadPage(pageNumber, PageSize))
+            using (var customers = CustomerRepository.ReadPage(_pageNumber, _pageSize, _searchQuery))
             {
-                if (customers.Rows.Count == 0 && pageNumber > 1)
+                if (customers.Rows.Count == 0 && _pageNumber > 1)
                 {
-                    RedirectToList();
+                    Response.Redirect(ResolveUrl(BuildListUrl(1, _pageSize, _searchQuery)), false);
+                    Context.ApplicationInstance.CompleteRequest();
                     return;
                 }
 
@@ -158,16 +225,9 @@ namespace CarRental.Web
                 }
 
                 long count = customers.Rows.Count == 0 ? 0 : customers.Rows[0].Field<long>("TotalCount");
-                var window = new RentalPage(pageNumber, PageSize, count);
-                ListSummary.Text = count == 0 ? string.Empty : window.Range(count == 1 ? "customer" : "customers");
-                CustomerPages.Window = window;
-                CustomerPages.PageUrl = page => RentalPage.Url("Customers", page);
-                PreviousPageLink.Enabled = window.HasPrevious;
-                PreviousPageLink.NavigateUrl = window.HasPrevious ? RentalPage.Url("Customers", pageNumber - 1) : null;
-                PreviousPageLink.Attributes["aria-disabled"] = window.HasPrevious ? null : "true";
-                NextPageLink.Enabled = window.HasNext;
-                NextPageLink.NavigateUrl = window.HasNext ? RentalPage.Url("Customers", pageNumber + 1) : null;
-                NextPageLink.Attributes["aria-disabled"] = window.HasNext ? null : "true";
+                var window = new RentalPage(_pageNumber, _pageSize, count);
+                CustomerPager.Window = window;
+                CustomerPager.PageUrl = (page, size) => BuildListUrl(page, size, _searchQuery);
             }
 
             var status = Session[StatusSessionKey] as string;
@@ -259,14 +319,25 @@ namespace CarRental.Web
             {
                 var savedId = CustomerRepository.Save(operation, _customerId, details);
                 Session[StatusSessionKey] = string.Format(CultureInfo.CurrentCulture, statusFormat, savedId);
-                RedirectToList();
+                if (operation == "CREATE")
+                {
+                    Response.Redirect(ResolveUrl(BuildListUrl(1, _pageSize, string.Empty)), false);
+                }
+                else
+                {
+                    Response.Redirect(ResolveUrl(BuildListUrl(_pageNumber, _pageSize, _searchQuery)), false);
+                }
+
+                Context.ApplicationInstance.CompleteRequest();
             }
             catch (SqlException exception)
             {
                 switch (exception.Number)
                 {
                     case 51002:
-                        ShowError("A customer with reservation history cannot be deleted.");
+                        ShowError(string.Format(CultureInfo.CurrentCulture,
+                            "Cannot delete {0} because this customer has existing reservation history.",
+                            FormatCustomerLabel(_existingCustomer, _customerId ?? 0)));
                         break;
                     case 51003:
                         ShowCustomerNotFound();
@@ -285,7 +356,11 @@ namespace CarRental.Web
                         ShowError("That license number is already registered to another customer.");
                         break;
                     case 547:
-                        ShowError("This change conflicts with a database rule or a related record.");
+                        ShowError(operation == "DELETE"
+                            ? string.Format(CultureInfo.CurrentCulture,
+                                "Cannot delete {0} because related records (such as reservations or rentals) still reference this customer.",
+                                FormatCustomerLabel(_existingCustomer, _customerId ?? 0))
+                            : "This change conflicts with a database rule or a related record.");
                         break;
                     default:
                         System.Diagnostics.Trace.TraceError("Could not save the customer. {0}", exception);
@@ -293,12 +368,6 @@ namespace CarRental.Web
                         break;
                 }
             }
-        }
-
-        private void RedirectToList()
-        {
-            Response.Redirect(ResolveUrl("~/Customers"), false);
-            Context.ApplicationInstance.CompleteRequest();
         }
 
         private void ShowCustomerNotFound()

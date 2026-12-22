@@ -1,5 +1,8 @@
 ﻿using System;
 using System.Data.SqlClient;
+using System.Globalization;
+using System.IO;
+using System.Web.Hosting;
 using System.Web.Security;
 using System.Web.UI;
 using Microsoft.AspNetCore.Identity;
@@ -16,6 +19,18 @@ namespace CarRental.Web
             Response.Cache.SetNoStore();
             SignedOutMessage.Visible = !IsPostBack && !Request.IsAuthenticated &&
                 Request.QueryString["signedOut"] == "1";
+        }
+
+        protected string VersionedUrl(string virtualPath)
+        {
+            string url = ResolveUrl(virtualPath);
+            string physical = HostingEnvironment.MapPath(virtualPath);
+            if (!string.IsNullOrEmpty(physical) && File.Exists(physical))
+            {
+                return url + "?v=" + File.GetLastWriteTimeUtc(physical).Ticks.ToString(CultureInfo.InvariantCulture);
+            }
+
+            return url;
         }
 
         protected void SignInButton_Click(object sender, EventArgs e)

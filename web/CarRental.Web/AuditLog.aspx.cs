@@ -41,6 +41,11 @@ namespace CarRental.Web
             LoadEntries();
         }
 
+        protected static string FormatTimestamp(object value)
+        {
+            return value is DateTime dt ? dt.ToString("dd MMM yyyy, HH:mm:ss", CultureInfo.InvariantCulture) : string.Empty;
+        }
+
         private void LoadEntries()
         {
             if (!CanViewAuditLog)

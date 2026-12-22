@@ -27,6 +27,10 @@ namespace CarRental.Web
 
         protected global::System.Web.UI.WebControls.Literal InvoiceHeading;
 
+        protected global::System.Web.UI.WebControls.Literal InvoiceSubtitle;
+
+        protected global::System.Web.UI.WebControls.Literal UnpaidCountBadge;
+
         protected global::System.Web.UI.WebControls.Literal ReservationNumber;
 
         protected global::System.Web.UI.WebControls.Literal RegistrationPlate;

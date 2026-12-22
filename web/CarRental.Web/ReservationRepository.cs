@@ -6,6 +6,22 @@ namespace CarRental.Web
 {
     internal static class ReservationRepository
     {
+        internal static DataTable ReadActiveVehicles()
+        {
+            const string query = @"
+SELECT VehicleID, RegistrationPlate, Make, Model, ModelYear, CategoryName
+FROM dbo.vw_FleetVehicleDirectory
+WHERE OperationalStatus = N'ACTIVE'
+ORDER BY Make, Model, RegistrationPlate;";
+            using (var connection = DBConnection.CreateConnection())
+            using (var adapter = new SqlDataAdapter(query, connection))
+            {
+                var vehicles = new DataTable();
+                adapter.Fill(vehicles);
+                return vehicles;
+            }
+        }
+
         internal static DataTable ReadVehicleSummary(int vehicleId, DateTime pickupAt, DateTime returnAt)
         {
             const string query = @"

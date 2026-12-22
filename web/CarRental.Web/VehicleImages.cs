@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Web.Hosting;
 using System.Web.UI;
@@ -14,7 +15,7 @@ namespace CarRental.Web
         private static readonly Dictionary<string, string> CategoryFiles = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             { "Mini", "mini" }, { "Economy", "economy" }, { "Compact", "compact" },
-            { "Sedan", "sedan" }, { "SUV", "suv" }, { "Wagon", "wagon" },
+            { "Sedan", "sedan" }, { "SUV", "suv" }, { "Wagon", "wagon" }, { "Station Wagon", "wagon" },
             { "Minivan", "minivan" }, { "Cargo Van", "cargo_van" }, { "Electric Compact", "electric_compact" }
         };
 
@@ -27,6 +28,8 @@ namespace CarRental.Web
                     file = "sedan";
                 else if (name.EndsWith(" SUV", StringComparison.OrdinalIgnoreCase))
                     file = "suv";
+                else if (name.EndsWith(" Wagon", StringComparison.OrdinalIgnoreCase))
+                    file = "wagon";
             }
 
             return file == null ? null : ImageFolder + "category_" + file + "_photo.jpeg";
@@ -37,7 +40,7 @@ namespace CarRental.Web
             if (string.IsNullOrWhiteSpace(make) || string.IsNullOrWhiteSpace(model))
                 return null;
 
-            string slug = Regex.Replace((make + " " + model).ToLowerInvariant(), "[^a-z0-9]+", "_").Trim('_');
+            string slug = Regex.Replace(RemoveDiacritics(make + " " + model).ToLowerInvariant(), "[^a-z0-9]+", "_").Trim('_');
             if (slug.Length == 0)
                 return null;
 
@@ -50,6 +53,21 @@ namespace CarRental.Web
 
             string modelPhoto = ImageFolder + slug + ".jpeg";
             return HostingEnvironment.VirtualPathProvider.FileExists(modelPhoto) ? modelPhoto : null;
+        }
+
+        private static string RemoveDiacritics(string text)
+        {
+            string decomposed = text.Normalize(NormalizationForm.FormD);
+            var builder = new StringBuilder(decomposed.Length);
+            foreach (char ch in decomposed)
+            {
+                if (CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark)
+                {
+                    builder.Append(ch);
+                }
+            }
+
+            return builder.ToString().Normalize(NormalizationForm.FormC);
         }
     }
 

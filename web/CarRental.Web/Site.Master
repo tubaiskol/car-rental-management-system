@@ -6,11 +6,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title><%: Page.Title %> | CarDone</title>
-    <webopt:bundlereference runat="server" path="~/Content/css" />
+    <link rel="stylesheet" href="<%= VersionedUrl("~/Content/bootstrap.css") %>" />
+    <link rel="stylesheet" href="<%= VersionedUrl("~/Content/Site.css") %>" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700&amp;family=Plus+Jakarta+Sans:wght@400;500;600&amp;display=swap" />
-    <link runat="server" href="~/Content/Images/favicon.jpeg" rel="icon" type="image/jpeg" />
+    <link href="<%= VersionedUrl("~/Content/Images/favicon.png") %>" rel="icon" type="image/png" />
+    <link href="<%= VersionedUrl("~/favicon.ico") %>" rel="shortcut icon" sizes="any" />
+    <link href="<%= VersionedUrl("~/Content/Images/favicon.jpeg") %>" rel="apple-touch-icon" />
 </head>
 <body>
     <a class="skip-link" href="#workspace">Skip to content</a>
@@ -52,22 +55,35 @@
                 </nav>
             </div>
             <asp:PlaceHolder ID="AccountArea" runat="server" Visible="false">
-                <div class="app-account">
-                    <% if (AvatarUrl != null) { %>
-                        <img class="account-avatar" src="<%: AvatarUrl %>" alt="" width="40" height="40" />
-                    <% } else { %>
-                        <span class="account-avatar account-avatar-placeholder" aria-hidden="true"></span>
-                    <% } %>
-                    <div class="account-copy">
-                        <% if (EmployeeDisplayName != null) { %>
-                            <strong><%: EmployeeDisplayName %></strong>
-                        <% } %>
-                        <span class="account-email" title="<%: Context.User.Identity.Name %>"><%: Context.User.Identity.Name %></span>
-                        <span class="account-role"><%: RoleLabel %></span>
+                <div class="header-right">
+                    <div class="header-tools">
+                        <div class="header-search" data-header-search="true">
+                            <svg class="header-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                            <input type="search" class="header-search-input" placeholder="Search" aria-label="Quick search workspace" autocomplete="off" data-header-search-input="true" />
+                            <ul class="header-search-menu" data-header-search-menu="true" hidden></ul>
+                        </div>
+                        <span class="header-status-pill" role="status">
+                            <span class="header-status-dot" aria-hidden="true"></span>
+                            Online
+                        </span>
                     </div>
-                    <asp:LoginStatus ID="WorkspaceSignOut" runat="server" CssClass="signout-link"
-                        LogoutText="Sign out" LogoutAction="Redirect" LogoutPageUrl="~/Login.aspx?signedOut=1"
-                        OnLoggingOut="WorkspaceSignOut_LoggingOut" />
+                    <div class="app-account">
+                        <% if (AvatarUrl != null) { %>
+                            <img class="account-avatar" src="<%: AvatarUrl %>" alt="" width="48" height="48" />
+                        <% } else { %>
+                            <span class="account-avatar account-avatar-placeholder" aria-hidden="true"></span>
+                        <% } %>
+                        <div class="account-copy">
+                            <% if (EmployeeDisplayName != null) { %>
+                                <strong><%: EmployeeDisplayName %></strong>
+                            <% } %>
+                            <span class="account-email" title="<%: Context.User.Identity.Name %>"><%: Context.User.Identity.Name %></span>
+                            <span class="account-role"><%: RoleLabel %></span>
+                        </div>
+                        <asp:LoginStatus ID="WorkspaceSignOut" runat="server" CssClass="signout-link"
+                            LogoutText="Sign out" LogoutAction="Redirect" LogoutPageUrl="~/Login.aspx?signedOut=1"
+                            OnLoggingOut="WorkspaceSignOut_LoggingOut" />
+                    </div>
                 </div>
             </asp:PlaceHolder>
         </header>
@@ -84,42 +100,92 @@
                             <span aria-hidden="true">&times;</span><span class="visually-hidden">Close workspace menu</span>
                         </button>
                     </div>
-                    <a class="workspace-link" runat="server" href="~/">Dashboard</a>
+                    <a class="workspace-link" runat="server" href="~/">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+                        <span>Dashboard</span>
+                    </a>
                     <asp:PlaceHolder ID="AdminNavigation" runat="server" Visible="false">
                         <div class="nav-group">
                             <span class="nav-group-heading">Branch administration</span>
-                            <a class="workspace-link" runat="server" href="~/VehicleCategories">Vehicle categories</a>
-                            <a class="workspace-link" runat="server" href="~/PricingPlans">Pricing plans</a>
-                            <a class="workspace-link" runat="server" href="~/AuditLog">Audit log</a>
+                            <a class="workspace-link" runat="server" href="~/VehicleCategories">
+                                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+                                <span>Vehicle Categories</span>
+                            </a>
+                            <a class="workspace-link" runat="server" href="~/PricingPlans">
+                                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                                <span>Pricing Plans</span>
+                            </a>
+                            <a class="workspace-link" runat="server" href="~/AuditLog">
+                                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+                                <span>Audit Log</span>
+                            </a>
                         </div>
                     </asp:PlaceHolder>
                     <asp:PlaceHolder ID="RentalNavigation" runat="server" Visible="false">
                         <div class="nav-group">
                             <span class="nav-group-heading">Rental desk</span>
-                            <a class="workspace-link" runat="server" href="~/VehicleSearch">Vehicle search</a>
-                            <a class="workspace-link" runat="server" href="~/Customers">Customers</a>
-                            <a class="workspace-link" runat="server" href="~/CreateReservation">Create reservation</a>
-                            <a class="workspace-link" runat="server" href="~/VehiclePickup">Vehicle pickup</a>
-                            <a class="workspace-link" runat="server" href="~/VehicleReturn">Vehicle return</a>
+                            <a class="workspace-link" runat="server" href="~/VehicleSearch">
+                                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                                <span>Vehicle Search</span>
+                            </a>
+                            <a class="workspace-link" runat="server" href="~/Customers">
+                                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                <span>Customers</span>
+                            </a>
+                            <a class="workspace-link" runat="server" href="~/CreateReservation">
+                                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="12" y1="14" x2="12" y2="18"/><line x1="10" y1="16" x2="14" y2="16"/></svg>
+                                <span>Create Reservation</span>
+                            </a>
+                            <a class="workspace-link" runat="server" href="~/VehiclePickup">
+                                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                                <span>Vehicle Pickup</span>
+                            </a>
+                            <a class="workspace-link" runat="server" href="~/VehicleReturn">
+                                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="14 7 9 12 14 17"/><line x1="9" y1="12" x2="21" y2="12"/></svg>
+                                <span>Vehicle Return</span>
+                            </a>
                         </div>
                     </asp:PlaceHolder>
                     <asp:PlaceHolder ID="FleetNavigation" runat="server" Visible="false">
                         <div class="nav-group">
                             <span class="nav-group-heading">Fleet operations</span>
-                            <a class="workspace-link" runat="server" href="~/FleetVehicles">Fleet vehicles</a>
+                            <a class="workspace-link" runat="server" href="~/FleetVehicles">
+                                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
+                                <span>Fleet Vehicles</span>
+                            </a>
+                            <a class="workspace-link" runat="server" href="~/VehicleMaintenance">
+                                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"/></svg>
+                                <span>Vehicle Maintenance</span>
+                            </a>
                         </div>
                     </asp:PlaceHolder>
                     <asp:PlaceHolder ID="BillingNavigation" runat="server" Visible="false">
                         <div class="nav-group">
                             <span class="nav-group-heading">Billing</span>
-                            <a class="workspace-link" runat="server" href="~/IssueInvoice">Issue invoice</a>
-                            <a class="workspace-link" runat="server" href="~/RecordPayment">Record payment</a>
+                            <a class="workspace-link" runat="server" href="~/IssueInvoice">
+                                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                                <span>Issue Invoice</span>
+                            </a>
+                            <a class="workspace-link" runat="server" href="~/RecordPayment">
+                                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                                <span>Record Payment</span>
+                            </a>
                         </div>
                     </asp:PlaceHolder>
                     <div class="nav-group">
                         <span class="nav-group-heading">Support</span>
-                        <a class="workspace-link" runat="server" href="~/About">About</a>
-                        <a class="workspace-link" runat="server" href="~/Contact">Workspace Help</a>
+                        <a class="workspace-link" runat="server" href="~/About">
+                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                            <span>About</span>
+                        </a>
+                        <a class="workspace-link" runat="server" href="~/Contact">
+                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                            <span>Workspace Help</span>
+                        </a>
+                    </div>
+                    <div class="sidebar-footer">
+                        <strong>Branch: Istanbul Central</strong>
+                        <span>Istanbul Center &middot; Branch #01</span>
                     </div>
                 </nav>
             </asp:PlaceHolder>
@@ -129,11 +195,11 @@
                     <section class="workflow-progress" aria-labelledby="workflow-label">
                         <h2 id="workflow-label">Rental workflow</h2>
                         <ol>
-                            <li aria-current="<%= CurrentWorkflowStep(1) %>">Reservation</li>
-                            <li aria-current="<%= CurrentWorkflowStep(2) %>">Pickup</li>
-                            <li aria-current="<%= CurrentWorkflowStep(3) %>">Return</li>
-                            <li aria-current="<%= CurrentWorkflowStep(4) %>">Invoice</li>
-                            <li aria-current="<%= CurrentWorkflowStep(5) %>">Payment</li>
+                            <li aria-current="<%= CurrentWorkflowStep(1) %>" data-step-state="<%= WorkflowStepState(1) %>"><span class="step-badge" aria-hidden="true">1</span><span>Reservation</span></li>
+                            <li aria-current="<%= CurrentWorkflowStep(2) %>" data-step-state="<%= WorkflowStepState(2) %>"><span class="step-badge" aria-hidden="true">2</span><span>Pickup</span></li>
+                            <li aria-current="<%= CurrentWorkflowStep(3) %>" data-step-state="<%= WorkflowStepState(3) %>"><span class="step-badge" aria-hidden="true">3</span><span>Return</span></li>
+                            <li aria-current="<%= CurrentWorkflowStep(4) %>" data-step-state="<%= WorkflowStepState(4) %>"><span class="step-badge" aria-hidden="true">4</span><span>Invoice</span></li>
+                            <li aria-current="<%= CurrentWorkflowStep(5) %>" data-step-state="<%= WorkflowStepState(5) %>"><span class="step-badge" aria-hidden="true">5</span><span>Payment</span></li>
                         </ol>
                     </section>
                 </asp:PlaceHolder>
@@ -149,6 +215,6 @@
             </div>
         </footer>
     </form>
-    <script defer src="<%= ResolveUrl("~/Scripts/workspace.js") %>"></script>
+    <script defer src="<%= VersionedUrl("~/Scripts/workspace.js") %>"></script>
 </body>
 </html>
